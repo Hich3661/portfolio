@@ -24,8 +24,8 @@
         --x-font: "Vazirmatn", Tahoma, "Segoe UI", system-ui, sans-serif;
         --x-ease: cubic-bezier(0.22, 1, 0.36, 1);
       }
-      html, body { overflow-x: hidden; }
-      @supports (overflow: clip) { html, body { overflow-x: clip; } }
+      body { overflow-x: hidden; }
+      @supports (overflow: clip) { body { overflow-x: clip; } }
       .x-msg:not(.is-open) .x-msg__pop { left: 0; right: 0; min-width: 0; width: auto; }
       body { background: var(--x-bg); color: var(--x-text); font-family: var(--x-font); font-size: 16px; line-height: 1.9; }
       body.x-locked { overflow: hidden; }
@@ -644,7 +644,7 @@
             if (c) { copy("@" + c.dataset.copy, c.dataset.name); closeAll(); return; }
             if (e.target.closest(".x-msg__act")) { closeAll(); return; }
             var ic = e.target.closest(".x-msg__ico");
-            if (ic) { var it = ic.parentNode, open = !it.classList.contains("is-open"); closeAll(it); var pop = $(".x-msg__pop", it); if (pop && open) { pop.style.setProperty("--sx", "0px"); var r = pop.getBoundingClientRect(), vw = document.documentElement.clientWidth, sx = r.left < 10 ? 10 - r.left : (r.right > vw - 10 ? vw - 10 - r.right : 0); pop.style.setProperty("--sx", sx + "px"); } it.classList.toggle("is-open", open); ic.setAttribute("aria-expanded", open ? "true" : "false"); }
+            if (ic) { var it = ic.parentNode, open = !it.classList.contains("is-open"); closeAll(it); var pop = $(".x-msg__pop", it); if (pop) pop.style.setProperty("--sx", "0px"); it.classList.toggle("is-open", open); if (pop && open) { var r = pop.getBoundingClientRect(), vw = document.documentElement.clientWidth, sx = r.left < 10 ? 10 - r.left : (r.right > vw - 10 ? vw - 10 - r.right : 0); pop.style.setProperty("--sx", sx + "px"); } ic.setAttribute("aria-expanded", open ? "true" : "false"); }
           });
           document.addEventListener("click", function (e) { if (!e.target.closest(".x-msg")) closeAll(); });
           document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeAll(); });
