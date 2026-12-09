@@ -243,7 +243,13 @@
       .x-lightbox__media img, .x-lightbox__media video { width: 100%; height: 100%; object-fit: contain; display: block; }
       .x-lightbox__cap { display: flex; align-items: center; gap: 12px; margin-top: 14px; font-size: 18px; font-weight: 700; }
       .x-close { position: absolute; top: -56px; left: 0; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--x-line); background: rgba(255, 255, 255, 0.08); color: #fff; font-size: 22px; cursor: pointer; transition: transform 0.3s, background 0.3s; }
-      .x-close:hover { transform: rotate(90deg); background: rgba(139, 92, 246, 0.35); }
+      .x-close:active { transform: scale(0.9); }
+      @media (hover: hover) and (pointer: fine) { .x-close:hover { transform: rotate(90deg); background: rgba(139, 92, 246, 0.35); } }
+      html, body, a, button, [role="button"], .x-work, input, label { -webkit-tap-highlight-color: transparent; }
+      button, a, .x-work { -webkit-touch-callout: none; }
+      body.x-touch :focus, body.x-touch :focus-visible { outline: none !important; }
+      body.x-touch button:focus, body.x-touch a:focus, body.x-touch .x-work:focus, body.x-touch .x-vp:focus-visible { box-shadow: none; }
+      @media (hover: none) { .x-logo:hover img, .x-service:hover .x-icon svg { transform: none; } }
 
       /* custom video player */
       .x-vp { position: relative; width: 100%; height: 100%; background: #05040b; overflow: hidden; outline: none; user-select: none; -webkit-user-select: none; font-family: var(--x-font); color: #fff; }
@@ -795,15 +801,24 @@
         });
 
         /* modals */
-        var lastFocus = null;
-        function openModal(m, focusEl) { lastFocus = document.activeElement; m.classList.add("is-open"); document.body.classList.add("x-locked"); setTimeout(function () { (focusEl || m.querySelector("button, input, textarea")).focus(); }, 60); }
+        var lastFocus = null, touchMode = false;
+        document.addEventListener("pointerdown", function (e) { touchMode = e.pointerType !== "mouse"; document.body.classList.toggle("x-touch", touchMode); }, true);
+        document.addEventListener("keydown", function (e) { if (e.key === "Tab") { touchMode = false; document.body.classList.remove("x-touch"); } }, true);
+        function openModal(m, focusEl) {
+          lastFocus = document.activeElement; m.classList.add("is-open"); document.body.classList.add("x-locked");
+          setTimeout(function () {
+            var t = focusEl || m.querySelector("button, input, textarea");
+            if (touchMode && t && t.tagName !== "INPUT" && t.tagName !== "TEXTAREA") { try { m.setAttribute("tabindex", "-1"); m.focus({ preventScroll: true }); } catch (x) {} return; }
+            if (t) t.focus({ preventScroll: true });
+          }, 60);
+        }
         function closeModal(m) {
           m.classList.remove("is-open"); document.body.classList.remove("x-locked");
           if (m.id === "lightbox") {
             if (activePlayer) { activePlayer.destroy(); activePlayer = null; }
             setTimeout(function () { if (!m.classList.contains("is-open")) $("#lb-media").innerHTML = ""; }, 350);
           }
-          if (lastFocus) lastFocus.focus();
+          if (lastFocus && !touchMode) lastFocus.focus({ preventScroll: true }); else if (document.activeElement) document.activeElement.blur();
         }
         $$(".x-modal").forEach(function (m) {
           m.addEventListener("click", function (e) { if (e.target === m || e.target.closest("[data-close]")) closeModal(m); });
