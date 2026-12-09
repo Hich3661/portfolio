@@ -1111,11 +1111,16 @@
           var img = document.createElement("img"); img.className = "x-flyer"; img.src = big.currentSrc || big.src; img.alt = "";
           img.style.transition = "none"; img.style.borderRadius = "14px"; place(img, from); document.body.appendChild(img);
           lb.classList.add("x-flying");
-          void img.offsetWidth; img.style.transition = "";
-          requestAnimationFrame(function () { place(img, rectOf(tr)); img.style.borderRadius = "22px 22px 0 0"; img.style.boxShadow = "none"; });
-          var done = false, end = function () { if (done) return; done = true; card.classList.remove("x-lifted"); img.remove(); lb.classList.remove("x-flip", "x-flying"); };
-          img.addEventListener("transitionend", function (e) { if (e.propertyName === "width") end(); });
-          setTimeout(end, 750);
+          var t0 = performance.now(), dur = 550, ease = function (t) { return 1 - Math.pow(1 - t, 3); };
+          (function step(now) {
+            var t = Math.min(1, (now - t0) / dur), e = ease(t);
+            var r = target.getBoundingClientRect();
+            place(img, { left: from.left + (r.left - from.left) * e, top: from.top + (r.top - from.top) * e, width: from.width + (r.width - from.width) * e, height: from.height + (r.height - from.height) * e });
+            img.style.borderRadius = (14 + 8 * e) + "px " + (14 + 8 * e) + "px " + (14 * (1 - e)) + "px " + (14 * (1 - e)) + "px";
+            img.style.boxShadow = "0 30px 90px rgba(0,0,0," + (0.6 * (1 - e)) + ")";
+            if (t < 1) requestAnimationFrame(step);
+            else { card.classList.remove("x-lifted"); img.remove(); lb.classList.remove("x-flip", "x-flying"); }
+          })(t0);
           return true;
         }
         grid.addEventListener("click", function (e) {
