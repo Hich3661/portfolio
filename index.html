@@ -222,7 +222,8 @@
       .x-msg { --c: #8b5cf6; display: flex; align-items: center; gap: 14px; padding: 18px; transition: transform 0.4s var(--x-ease), border-color 0.4s, box-shadow 0.4s, opacity 0.4s; }
       .x-msg:hover { transform: translateY(-6px); border-color: color-mix(in srgb, var(--c) 60%, transparent); box-shadow: 0 18px 50px color-mix(in srgb, var(--c) 22%, transparent); }
       .x-msg__ico { flex: none; width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center; font-weight: 800; font-size: 20px; color: #fff; background: linear-gradient(135deg, var(--c), color-mix(in srgb, var(--c) 45%, #0b0918)); box-shadow: 0 0 24px color-mix(in srgb, var(--c) 40%, transparent); overflow: hidden; }
-      .x-msg__ico img { width: 100%; height: 100%; object-fit: cover; }
+      .x-msg__ico img { width: 100%; height: 100%; object-fit: contain; border-radius: 12px; }
+      .x-msg__ico.has-img { background: rgba(255, 255, 255, 0.06); border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); padding: 7px; }
       .x-msg__txt { flex: 1; min-width: 0; }
       .x-msg__txt h3 { font-size: 17px; font-weight: 700; }
       .x-msg__txt .x-id { direction: ltr; unicode-bidi: isolate; text-align: right; color: var(--c); font-size: 14px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; filter: brightness(1.25); }
@@ -584,13 +585,13 @@
       const OWNER_PASS = "miri1404";
       /* messenger IDs: fill "id" (without @) and optionally "icon" (image file) */
       const MESSENGERS = [
-        { name: "ایتا", id: "AmirHossein_1309", color: "#f7931e", url: "https://eitaa.com/", icon: "" },
-        { name: "ویراستی", id: "", color: "#2f7df6", url: "https://virasty.com/", icon: "" },
-        { name: "روبیکا", id: "", color: "#9b3cf0", url: "https://rubika.ir/", icon: "" },
-        { name: "بله", id: "", color: "#3fb489", url: "https://ble.ir/", icon: "" },
-        { name: "سروش", id: "", color: "#1f8fe5", url: "https://splus.ir/", icon: "" },
-        { name: "گپ", id: "", color: "#e5484d", url: "https://gap.im/", icon: "" },
-        { name: "آی‌گپ", id: "", color: "#14b8a6", url: "https://igap.net/", icon: "" }
+        { name: "ایتا", id: "AmirHossein_1309", color: "#ff7534", url: "https://eitaa.com/", icon: "icons/eitaa.svg" },
+        { name: "روبیکا", id: "HICH3661", color: "#9b3cf0", url: "https://rubika.ir/", icon: "icons/rubika.png" },
+        { name: "بله", id: "Hich366", color: "#0cbc8d", url: "https://ble.ir/", icon: "icons/bale.svg" },
+        { name: "سروش پلاس", id: "hich3661", color: "#1f8fe5", url: "https://splus.ir/", icon: "icons/soroush.webp" },
+        { name: "ویراستی", id: "Hichgraph", color: "#1c9df0", url: "https://virasty.com/", icon: "icons/virasty.svg" },
+        { name: "آی‌گپ", id: "hich3661", color: "#8cc63f", url: "https://igap.net/", icon: "icons/igap.webp" },
+        { name: "گپ", id: "hich3661", color: "#7b4ff0", url: "https://gap.im/", icon: "icons/gap.webp" }
       ];
 
       (function () {
@@ -625,7 +626,7 @@
             var id = (m.id || "").replace(/^@/, ""), soon = !id;
             var ico = m.icon ? '<img src="' + esc2(m.icon) + '" alt="" />' : esc2(m.name.charAt(0));
             return '<div class="x-card x-msg x-reveal' + (soon ? " is-soon" : "") + '" style="--c:' + m.color + ';--d:' + (i * 0.06) + 's">' +
-              '<span class="x-msg__ico">' + ico + '</span>' +
+              '<span class="x-msg__ico' + (m.icon ? " has-img" : "") + '">' + ico + '</span>' +
               '<div class="x-msg__txt"><h3>' + esc2(m.name) + '</h3><p class="x-id">' + (soon ? "به‌زودی" : "@" + esc2(id)) + '</p></div>' +
               (soon ? "" : '<div class="x-msg__acts"><button class="x-msg__btn" type="button" data-copy="' + esc2(id) + '" data-name="' + esc2(m.name) + '" aria-label="کپی آیدی ' + esc2(m.name) + '">' + ICON_COPY + '</button>' +
                 '<a class="x-msg__btn" href="' + esc2(m.url + encodeURIComponent(id)) + '" target="_blank" rel="noopener" aria-label="پیام در ' + esc2(m.name) + '">' + ICON_GO + '</a></div>') +
