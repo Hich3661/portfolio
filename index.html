@@ -24,6 +24,9 @@
         --x-font: "Vazirmatn", Tahoma, "Segoe UI", system-ui, sans-serif;
         --x-ease: cubic-bezier(0.22, 1, 0.36, 1);
       }
+      html, body { overflow-x: hidden; }
+      @supports (overflow: clip) { html, body { overflow-x: clip; } }
+      .x-msg:not(.is-open) .x-msg__pop { left: 0; right: 0; min-width: 0; width: auto; }
       body { background: var(--x-bg); color: var(--x-text); font-family: var(--x-font); font-size: 16px; line-height: 1.9; }
       body.x-locked { overflow: hidden; }
       ::selection { background: var(--x-purple); color: #fff; }
