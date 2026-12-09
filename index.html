@@ -35,7 +35,7 @@
       .x-glow--a { background: var(--x-purple); top: -14vmax; right: -12vmax; }
       .x-glow--b { background: var(--x-cyan); bottom: -18vmax; left: -14vmax; animation-delay: -9s; opacity: 0.14; }
       @keyframes x-float { to { transform: translate(-6vmax, 8vmax) scale(1.15); } }
-      .page { position: relative; z-index: 1; max-width: 1180px; gap: 0; padding-block: 12px 24px; }
+      .page { position: relative; z-index: 1; max-width: 1180px; overflow-x: clip; gap: 0; padding-block: 12px 24px; }
 
       /* loader */
       .x-loader { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: var(--x-bg); transition: transform 0.9s cubic-bezier(.76, 0, .24, 1), visibility 0s 0.9s; }
@@ -650,6 +650,11 @@
           document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeAll(); });
         })();
 
+        /* never keep a sideways scroll offset */
+        function fixX() { if (window.scrollX) window.scrollTo(0, window.scrollY); }
+        fixX(); window.addEventListener("load", fixX); window.addEventListener("pageshow", fixX);
+        window.addEventListener("scroll", function () { if (window.scrollX) fixX(); }, { passive: true });
+        window.addEventListener("resize", fixX);
         /* loader */
         function hideLoader() { $("#loader").classList.add("is-done"); document.body.classList.remove("x-locked"); setTimeout(function () { document.body.classList.remove("x-loading"); }, reduce ? 0 : 350); }
         if (reduce) hideLoader();
