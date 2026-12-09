@@ -225,6 +225,7 @@
       /* modals and lightbox */
       .x-modal { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 16px; background: rgba(5, 4, 10, 0.75); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); opacity: 0; visibility: hidden; transition: opacity 0.35s, visibility 0.35s; }
       .x-modal.is-open { opacity: 1; visibility: visible; }
+      .x-modal:not(.is-open) { pointer-events: none; }
       .x-modal__box { width: min(440px, 100%); padding: 28px; border-radius: 24px; background: linear-gradient(160deg, #1a1630, #0f0d1c); border: 1px solid rgba(139, 92, 246, 0.4); box-shadow: 0 30px 90px rgba(0, 0, 0, 0.6), 0 0 50px rgba(139, 92, 246, 0.2); transform: translateY(30px) scale(0.95); transition: transform 0.45s var(--x-ease); }
       .x-modal.is-open .x-modal__box { transform: none; }
       .x-modal__box--wide { width: min(680px, 100%); }
@@ -1109,12 +1110,17 @@
           var tr = target.getBoundingClientRect();
           if (tr.bottom < 0 || tr.top > innerHeight) { card.classList.remove("x-lifted"); lb.classList.remove("x-flip", "x-flying"); return false; }
           var img = document.createElement("img"); img.className = "x-flyer"; img.src = big.currentSrc || big.src; img.alt = "";
-          img.style.transition = "none"; img.style.borderRadius = "14px"; place(img, from); document.body.appendChild(img);
+          /* page coordinates: the clone scrolls with the page natively (smooth on phones) */
+          var sx0 = window.scrollX || pageXOffset, sy0 = window.scrollY || pageYOffset;
+          from = { left: from.left + sx0, top: from.top + sy0, width: from.width, height: from.height };
+          img.style.position = "absolute";
+          img.style.transition = "none"; img.style.borderRadius = "14px"; place(img, from); document.documentElement.appendChild(img);
           lb.classList.add("x-flying");
           var t0 = performance.now(), dur = 550, ease = function (t) { return 1 - Math.pow(1 - t, 3); };
           (function step(now) {
             var t = Math.min(1, (now - t0) / dur), e = ease(t);
-            var r = target.getBoundingClientRect();
+            var b = target.getBoundingClientRect(), px = window.scrollX || pageXOffset, py = window.scrollY || pageYOffset;
+            var r = { left: b.left + px, top: b.top + py, width: b.width, height: b.height };
             place(img, { left: from.left + (r.left - from.left) * e, top: from.top + (r.top - from.top) * e, width: from.width + (r.width - from.width) * e, height: from.height + (r.height - from.height) * e });
             img.style.borderRadius = (14 + 8 * e) + "px " + (14 + 8 * e) + "px " + (14 * (1 - e)) + "px " + (14 * (1 - e)) + "px";
             img.style.boxShadow = "0 30px 90px rgba(0,0,0," + (0.6 * (1 - e)) + ")";
