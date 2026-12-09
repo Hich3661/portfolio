@@ -218,22 +218,24 @@
       .x-eitaa .x-icon { color: #f7931e; background: linear-gradient(135deg, rgba(247, 147, 30, 0.28), rgba(247, 147, 30, 0.1)); border-color: rgba(247, 147, 30, 0.5); box-shadow: 0 0 24px rgba(247, 147, 30, 0.35); }
       .x-eitaa .x-id { color: #f7931e; }
       .x-eitaa:hover { border-color: rgba(247, 147, 30, 0.6); box-shadow: 0 18px 50px rgba(247, 147, 30, 0.18); }
-.x-msgs { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; margin-bottom: 16px; }
-      .x-msg { --c: #8b5cf6; display: flex; align-items: center; gap: 14px; padding: 18px; transition: transform 0.4s var(--x-ease), border-color 0.4s, box-shadow 0.4s, opacity 0.4s; }
-      .x-msg:hover { transform: translateY(-6px); border-color: color-mix(in srgb, var(--c) 60%, transparent); box-shadow: 0 18px 50px color-mix(in srgb, var(--c) 22%, transparent); }
-      .x-msg__ico { flex: none; width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center; font-weight: 800; font-size: 20px; color: #fff; background: linear-gradient(135deg, var(--c), color-mix(in srgb, var(--c) 45%, #0b0918)); box-shadow: 0 0 24px color-mix(in srgb, var(--c) 40%, transparent); overflow: hidden; }
-      .x-msg__ico img { width: 100%; height: 100%; object-fit: contain; border-radius: 12px; }
-      .x-msg__ico.has-img { background: rgba(255, 255, 255, 0.06); border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); padding: 7px; }
-      .x-msg__txt { flex: 1; min-width: 0; }
-      .x-msg__txt h3 { font-size: 17px; font-weight: 700; }
-      .x-msg__txt .x-id { direction: ltr; unicode-bidi: isolate; text-align: right; color: var(--c); font-size: 14px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; filter: brightness(1.25); }
-      .x-msg__acts { display: flex; gap: 8px; flex: none; }
-      .x-msg__btn { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; border: 1px solid var(--x-line); background: rgba(255, 255, 255, 0.05); color: #fff; cursor: pointer; transition: background 0.25s, border-color 0.25s, transform 0.2s; text-decoration: none; }
-      .x-msg__btn:hover { background: color-mix(in srgb, var(--c) 30%, transparent); border-color: var(--c); }
-      .x-msg__btn:active { transform: scale(0.9); }
-      .x-msg__btn svg { width: 18px; height: 18px; }
-      .x-msg.is-soon { opacity: 0.55; }
-      .x-msg.is-soon .x-id { color: var(--x-muted); filter: none; direction: rtl; }
+      .x-msgs { display: flex; flex-wrap: wrap; justify-content: center; gap: clamp(18px, 4vw, 40px); margin: 8px 0 40px; }
+      .x-msg { --c: #8b5cf6; position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+      .x-msg__ico { width: clamp(68px, 9vw, 92px); height: clamp(68px, 9vw, 92px); display: grid; place-items: center; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 22px; transition: transform 0.35s var(--x-ease), filter 0.35s; filter: drop-shadow(0 8px 22px color-mix(in srgb, var(--c) 35%, transparent)); -webkit-tap-highlight-color: transparent; }
+      .x-msg__ico img { width: 100%; height: 100%; object-fit: contain; border-radius: 20px; pointer-events: none; }
+      .x-msg__ico .x-msg__letter { width: 100%; height: 100%; border-radius: 22px; display: grid; place-items: center; font-size: 30px; font-weight: 800; color: #fff; background: var(--c); }
+      .x-msg__ico:hover, .x-msg.is-open .x-msg__ico { transform: translateY(-6px) scale(1.06); filter: drop-shadow(0 14px 30px color-mix(in srgb, var(--c) 60%, transparent)); }
+      .x-msg__ico:active { transform: scale(0.94); }
+      .x-msg__name { font-size: 14px; font-weight: 600; color: var(--x-muted); }
+      .x-msg.is-open .x-msg__name { color: #fff; }
+      .x-msg__pop { position: absolute; bottom: calc(100% + 12px); left: 50%; z-index: 20; width: max-content; min-width: 190px; padding: 10px; border-radius: 18px; background: rgba(20, 16, 38, 0.96); border: 1px solid color-mix(in srgb, var(--c) 55%, transparent); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55); display: grid; gap: 6px; opacity: 0; visibility: hidden; transform: translate(calc(-50% + var(--sx, 0px)), 8px) scale(0.96); transform-origin: 50% 100%; transition: opacity 0.25s, transform 0.3s var(--x-ease), visibility 0s 0.3s; }
+      .x-msg__pop::after { content: ""; position: absolute; top: 100%; left: 50%; margin-left: calc(-7px - var(--sx, 0px)); border: 7px solid transparent; border-top-color: color-mix(in srgb, var(--c) 55%, transparent); }
+      .x-msg.is-open .x-msg__pop { opacity: 1; visibility: visible; transform: translate(calc(-50% + var(--sx, 0px)), 0) scale(1); transition: opacity 0.25s, transform 0.3s var(--x-ease), visibility 0s; }
+      .x-msg.is-open { z-index: 21; }
+      .x-msg__id { direction: ltr; text-align: center; font-size: 14px; font-weight: 600; color: #fff; padding: 2px 6px 6px; border-bottom: 1px solid var(--x-line); margin-bottom: 2px; }
+      .x-msg__act { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border-radius: 12px; border: 0; background: none; color: #fff; font: inherit; font-size: 14px; text-decoration: none; cursor: pointer; text-align: right; transition: background 0.2s; }
+      .x-msg__act:hover { background: color-mix(in srgb, var(--c) 28%, transparent); }
+      .x-msg__act svg { width: 18px; height: 18px; flex: none; color: var(--c); filter: brightness(1.3); }
+      .x-msg.is-soon { opacity: 0.45; }
       .x-toast { position: fixed; bottom: 24px; left: 50%; z-index: 120; transform: translate(-50%, 160%); padding: 12px 24px; border-radius: 999px; background: #15122a; border: 1px solid rgba(34, 211, 238, 0.4); color: #a5f3fc; font-size: 14px; font-weight: 700; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5); transition: transform 0.4s var(--x-ease); pointer-events: none; }
       .x-toast.is-on { transform: translate(-50%, 0); }
       .x-pin svg { animation: x-drop 2.4s var(--x-ease) infinite; }
@@ -624,15 +626,25 @@
           var esc2 = function (t) { return String(t).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
           box.innerHTML = MESSENGERS.map(function (m, i) {
             var id = (m.id || "").replace(/^@/, ""), soon = !id;
-            var ico = m.icon ? '<img src="' + esc2(m.icon) + '" alt="" />' : esc2(m.name.charAt(0));
-            return '<div class="x-card x-msg x-reveal' + (soon ? " is-soon" : "") + '" style="--c:' + m.color + ';--d:' + (i * 0.06) + 's">' +
-              '<span class="x-msg__ico' + (m.icon ? " has-img" : "") + '">' + ico + '</span>' +
-              '<div class="x-msg__txt"><h3>' + esc2(m.name) + '</h3><p class="x-id">' + (soon ? "به‌زودی" : "@" + esc2(id)) + '</p></div>' +
-              (soon ? "" : '<div class="x-msg__acts"><button class="x-msg__btn" type="button" data-copy="' + esc2(id) + '" data-name="' + esc2(m.name) + '" aria-label="کپی آیدی ' + esc2(m.name) + '">' + ICON_COPY + '</button>' +
-                '<a class="x-msg__btn" href="' + esc2(m.url + encodeURIComponent(id)) + '" target="_blank" rel="noopener" aria-label="پیام در ' + esc2(m.name) + '">' + ICON_GO + '</a></div>') +
+            var ico = m.icon ? '<img src="' + esc2(m.icon) + '" alt="" />' : '<span class="x-msg__letter">' + esc2(m.name.charAt(0)) + '</span>';
+            return '<div class="x-msg x-reveal' + (soon ? " is-soon" : "") + '" style="--c:' + m.color + ';--d:' + (i * 0.06) + 's">' +
+              '<button class="x-msg__ico" type="button" aria-haspopup="true" aria-expanded="false" aria-label="' + esc2(m.name) + (soon ? " (به‌زودی)" : "") + '"' + (soon ? " disabled" : "") + '>' + ico + '</button>' +
+              '<span class="x-msg__name">' + esc2(m.name) + '</span>' +
+              (soon ? "" : '<div class="x-msg__pop" role="menu"><div class="x-msg__id">@' + esc2(id) + '</div>' +
+                '<a class="x-msg__act" role="menuitem" href="' + esc2(m.url + encodeURIComponent(id)) + '" target="_blank" rel="noopener">' + ICON_GO + 'رفتن به صفحه در ' + esc2(m.name) + '</a>' +
+                '<button class="x-msg__act" role="menuitem" type="button" data-copy="' + esc2(id) + '" data-name="' + esc2(m.name) + '">' + ICON_COPY + 'کپی آیدی</button></div>') +
               '</div>';
           }).join("");
-          box.addEventListener("click", function (e) { var b = e.target.closest("[data-copy]"); if (b) copy("@" + b.dataset.copy, b.dataset.name); });
+          function closeAll(except) { $$(".x-msg.is-open", box).forEach(function (el) { if (el !== except) { el.classList.remove("is-open"); $(".x-msg__ico", el).setAttribute("aria-expanded", "false"); } }); }
+          box.addEventListener("click", function (e) {
+            var c = e.target.closest("[data-copy]");
+            if (c) { copy("@" + c.dataset.copy, c.dataset.name); closeAll(); return; }
+            if (e.target.closest(".x-msg__act")) { closeAll(); return; }
+            var ic = e.target.closest(".x-msg__ico");
+            if (ic) { var it = ic.parentNode, open = !it.classList.contains("is-open"); closeAll(it); var pop = $(".x-msg__pop", it); if (pop && open) { pop.style.setProperty("--sx", "0px"); var r = pop.getBoundingClientRect(), vw = document.documentElement.clientWidth, sx = r.left < 10 ? 10 - r.left : (r.right > vw - 10 ? vw - 10 - r.right : 0); pop.style.setProperty("--sx", sx + "px"); } it.classList.toggle("is-open", open); ic.setAttribute("aria-expanded", open ? "true" : "false"); }
+          });
+          document.addEventListener("click", function (e) { if (!e.target.closest(".x-msg")) closeAll(); });
+          document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeAll(); });
         })();
 
         /* loader */
