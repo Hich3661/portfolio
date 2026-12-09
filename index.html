@@ -241,6 +241,10 @@
       .x-modal.is-open .x-lightbox__box { transform: none; opacity: 1; }
       .x-lightbox__media { border-radius: 22px; overflow: hidden; border: 1px solid var(--x-line); box-shadow: 0 30px 90px rgba(0, 0, 0, 0.7), 0 0 60px rgba(139, 92, 246, 0.25); background: #110f1c; aspect-ratio: 16 / 10; max-height: 74vh; margin-inline: auto; }
       .x-lightbox__media img, .x-lightbox__media video { width: 100%; height: 100%; object-fit: contain; display: block; }
+      .x-modal.x-flip .x-lightbox__box { transform: none !important; opacity: 1; transition: none; }
+      .x-modal.x-flip.x-flying #lb-media > * { opacity: 0; }
+      .x-flyer { position: fixed; z-index: 95; margin: 0; object-fit: cover; pointer-events: none; border-radius: 18px; box-shadow: 0 30px 90px rgba(0, 0, 0, 0.6), 0 0 50px rgba(139, 92, 246, 0.3); will-change: left, top, width, height; transition: left 0.55s cubic-bezier(.2,.8,.2,1), top 0.55s cubic-bezier(.2,.8,.2,1), width 0.55s cubic-bezier(.2,.8,.2,1), height 0.55s cubic-bezier(.2,.8,.2,1), border-radius 0.55s, box-shadow 0.55s; }
+      .x-work.x-lifted .x-work__media img { visibility: hidden; }
       .x-lightbox__cap { display: flex; align-items: center; gap: 12px; margin-top: 14px; font-size: 18px; font-weight: 700; }
       .x-close { position: absolute; top: -56px; left: 0; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--x-line); background: rgba(255, 255, 255, 0.08); color: #fff; font-size: 22px; cursor: pointer; transition: transform 0.3s, background 0.3s; }
       .x-close:active { transform: scale(0.9); }
@@ -815,6 +819,7 @@
         function closeModal(m) {
           m.classList.remove("is-open"); document.body.classList.remove("x-locked");
           if (m.id === "lightbox") {
+            flyClose();
             if (activePlayer) { activePlayer.destroy(); activePlayer = null; }
             setTimeout(function () { if (!m.classList.contains("is-open")) $("#lb-media").innerHTML = ""; }, 350);
           }
@@ -1063,7 +1068,55 @@
           }
           $("#lb-media").innerHTML = mediaHTML(it, true);
           $("#lb-title").textContent = it.title; $("#lb-cat").textContent = CATS[it.cat];
+          var srcImg = it.type === "image" && !reduce ? el.querySelector(".x-work__media img") : null;
+          if (srcImg && srcImg.naturalWidth) { flyOpen(el, srcImg); }
           openModal($("#lightbox"), $("#lightbox .x-close"));
+        }
+
+        /* shared-element fly animation */
+        var fly = null;
+        function rectOf(r) { return { left: r.left, top: r.top, width: r.width, height: r.height }; }
+        function containRect(box, nw, nh) {
+          var k = Math.min(box.width / nw, box.height / nh), w = nw * k, h = nh * k;
+          return { left: box.left + (box.width - w) / 2, top: box.top + (box.height - h) / 2, width: w, height: h };
+        }
+        function place(img, r) { img.style.left = r.left + "px"; img.style.top = r.top + "px"; img.style.width = r.width + "px"; img.style.height = r.height + "px"; }
+        function flyOpen(card, srcImg) {
+          var lb = $("#lightbox");
+          if (fly && fly.img) fly.img.remove();
+          var from = rectOf(card.querySelector(".x-work__media").getBoundingClientRect());
+          card.style.transform = "";
+          lb.classList.add("x-flip", "x-flying");
+          var img = document.createElement("img"); img.className = "x-flyer"; img.src = srcImg.currentSrc || srcImg.src; img.alt = "";
+          img.style.transition = "none"; place(img, from); document.body.appendChild(img);
+          card.classList.add("x-lifted");
+          fly = { card: card, img: img, nw: srcImg.naturalWidth, nh: srcImg.naturalHeight };
+          var to = containRect(rectOf($("#lb-media").getBoundingClientRect()), fly.nw, fly.nh);
+          void img.offsetWidth; img.style.transition = "";
+          requestAnimationFrame(function () { place(img, to); img.style.borderRadius = "14px"; });
+          var done = false, end = function () { if (done || !fly || fly.img !== img) return; done = true; lb.classList.remove("x-flying"); img.remove(); fly.img = null; };
+          img.addEventListener("transitionend", function (e) { if (e.propertyName === "width") end(); });
+          setTimeout(end, 750);
+        }
+        function flyClose() {
+          if (!fly) return false;
+          var f = fly; fly = null; if (f.img) f.img.remove();
+          var lb = $("#lightbox"), media = $("#lb-media"), big = media.querySelector("img");
+          var card = f.card;
+          if (!big || !document.body.contains(card)) { card.classList.remove("x-lifted"); lb.classList.remove("x-flip", "x-flying"); return false; }
+          var from = containRect(rectOf(media.getBoundingClientRect()), f.nw, f.nh);
+          var target = card.querySelector(".x-work__media");
+          var tr = target.getBoundingClientRect();
+          if (tr.bottom < 0 || tr.top > innerHeight) { card.classList.remove("x-lifted"); lb.classList.remove("x-flip", "x-flying"); return false; }
+          var img = document.createElement("img"); img.className = "x-flyer"; img.src = big.currentSrc || big.src; img.alt = "";
+          img.style.transition = "none"; img.style.borderRadius = "14px"; place(img, from); document.body.appendChild(img);
+          lb.classList.add("x-flying");
+          void img.offsetWidth; img.style.transition = "";
+          requestAnimationFrame(function () { place(img, rectOf(tr)); img.style.borderRadius = "22px 22px 0 0"; img.style.boxShadow = "none"; });
+          var done = false, end = function () { if (done) return; done = true; card.classList.remove("x-lifted"); img.remove(); lb.classList.remove("x-flip", "x-flying"); };
+          img.addEventListener("transitionend", function (e) { if (e.propertyName === "width") end(); });
+          setTimeout(end, 750);
+          return true;
         }
         grid.addEventListener("click", function (e) {
           var el = e.target.closest(".x-work"); if (!el) return;
