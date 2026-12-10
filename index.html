@@ -39,7 +39,7 @@
       .x-glow--a { background: var(--x-purple); top: -14vmax; right: -12vmax; }
       .x-glow--b { background: var(--x-cyan); bottom: -18vmax; left: -14vmax; animation-delay: -9s; opacity: 0.14; }
       @keyframes x-float { to { transform: translate(-6vmax, 8vmax) scale(1.15); } }
-      .page { position: relative; z-index: 1; max-width: 1180px; overflow-x: clip; gap: 0; padding-block: 12px 24px; }
+      .page { position: relative; z-index: 1; max-width: 1180px; gap: 0; padding-block: 12px 24px; }
 
       /* loader */
       .x-loader { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: #07060d; transition: transform 0.9s cubic-bezier(.76, 0, .24, 1), visibility 0s 0.9s; }
@@ -69,7 +69,7 @@
       html.has-cursor, html.has-cursor *, html.has-cursor *::before, html.has-cursor *::after { cursor: none !important; }
 
       /* nav */
-      .x-nav { position: sticky; top: 12px; z-index: 40; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 10px 8px 18px; margin-bottom: 16px; border-radius: 999px; background: rgba(15, 12, 28, 0.55); border: 1px solid var(--x-line); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); transition: box-shadow 0.3s; }
+      .x-nav { position: sticky; top: 12px; z-index: 80; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 10px 8px 18px; margin-bottom: 16px; border-radius: 999px; background: rgba(15, 12, 28, 0.55); border: 1px solid var(--x-line); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); transition: box-shadow 0.3s; }
       .x-nav.is-scrolled { box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(139, 92, 246, 0.25); }
       .x-logo { font-weight: 900; font-size: 18px; text-decoration: none; padding-inline: 10px; background: linear-gradient(90deg, var(--x-purple), var(--x-cyan)); -webkit-background-clip: text; background-clip: text; color: transparent; }
       .x-nav ul { display: flex; gap: 2px; margin: 0; padding: 0; list-style: none; overflow-x: auto; scrollbar-width: none; }
@@ -456,11 +456,12 @@
       .x-loader__num { min-width: 0; font-size: 13px; color: #a7a3bf; font-weight: 700; font-variant-numeric: tabular-nums; }
 
       /* ===== coverflow carousel ===== */
-      .x-cf { --cw: clamp(230px, 30vw, 330px); position: relative; height: calc(var(--cw) * 0.75 + 96px); touch-action: pan-y; user-select: none; -webkit-user-select: none; outline: none; transition: opacity 0.3s ease, transform 0.3s var(--x-ease); }
+      .x-cf { --cw: clamp(230px, 30vw, 330px); position: relative; isolation: isolate; z-index: 0; height: calc(var(--cw) * 0.75 + 96px); touch-action: pan-y; user-select: none; -webkit-user-select: none; outline: none; transition: opacity 0.3s ease, transform 0.3s var(--x-ease); }
       .x-cf.is-switching { opacity: 0; transform: scale(0.96); }
       .x-cf__slot { position: absolute; top: 22px; left: 50%; width: var(--cw); margin-left: calc(var(--cw) / -2); transition: transform 0.7s var(--x-ease), opacity 0.5s ease, filter 0.5s ease; will-change: transform; perspective: 1200px; }
       .x-cf.is-drag .x-cf__slot { transition: none; }
       .x-cf img { -webkit-user-drag: none; user-drag: none; }
+      .x-cf, .x-cf__slot, .x-cf .x-work { touch-action: pan-y; -webkit-touch-callout: none; }
       .x-cf__slot.is-center .x-work { box-shadow: 0 24px 60px -18px rgba(91, 33, 182, 0.55); border-color: rgba(139, 92, 246, 0.45); }
       .x-cf__arrow { position: absolute; top: calc(22px + var(--cw) * 0.375); z-index: 200; width: 44px; height: 44px; margin-top: -22px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--x-line); background: var(--x-glass); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: var(--x-text); cursor: pointer; transition: background 0.2s, border-color 0.2s, transform 0.2s; }
       .x-cf__arrow:hover { background: rgba(139, 92, 246, 0.25); border-color: var(--x-purple); }
@@ -468,13 +469,12 @@
       .x-cf__arrow svg { width: 20px; height: 20px; }
       .x-cf__prev { right: 2px; } .x-cf__next { left: 2px; }
       html.x-light .x-cf__arrow { background: rgba(255, 255, 255, 0.85); }
-      .x-cf__dots { display: flex; justify-content: center; gap: 4px; margin-top: 4px; }
+      .x-cf__dots { position: relative; display: flex; justify-content: center; gap: 4px; margin: 4px auto 0; width: max-content; filter: url(#x-goo); }
+      .x-cf__blob { position: absolute; top: 50%; height: 10px; margin-top: -5px; border-radius: 99px; background: linear-gradient(90deg, var(--x-purple), var(--x-cyan)); pointer-events: none; transition: left 0.32s cubic-bezier(0.6, 0, 0.3, 1), width 0.32s cubic-bezier(0.6, 0, 0.3, 1); }
       .x-cf__dots button { width: 22px; height: 22px; padding: 0; border: 0; background: none; cursor: pointer; display: grid; place-items: center; }
-      .x-cf__dots button::after { content: ""; width: 8px; height: 8px; border-radius: 99px; background: var(--x-line); transition: width 0.45s var(--x-ease), background 0.3s; }
-      .x-cf__dots button.is-on { width: 34px; }
-      .x-cf__dots button.is-on::after { width: 26px; background: linear-gradient(90deg, var(--x-purple), var(--x-cyan)); }
-      html.x-light .x-cf__dots button::after { background: rgba(40, 30, 90, 0.18); }
-      html.x-light .x-cf__dots button.is-on::after { background: linear-gradient(90deg, var(--x-purple), var(--x-cyan)); }
+      .x-cf__dots button::after { content: ""; width: 8px; height: 8px; border-radius: 99px; background: #3b3656; transition: background 0.3s; }
+
+      html.x-light .x-cf__dots button::after { background: #d4cfe4; }
       .x-cf--one .x-cf__arrow, .x-cf--one + .x-cf__dots { display: none; }
       @media (max-width: 640px) { .x-cf { --cw: 62vw; } .x-cf__arrow { width: 38px; height: 38px; margin-top: -19px; } }
 
@@ -487,7 +487,6 @@
       .x-work__media img.is-ready { opacity: 1; }
 
       /* hero shadow without side clipping; brighter moving circles in light mode */
-      html.x-light .x-hero { box-shadow: 0 34px 60px -34px rgba(91, 33, 182, 0.6); }
       html.x-light .x-glow { opacity: 0.42; }
       html.x-light .x-glow--b { opacity: 0.32; }
       html.x-light .x-bgcanvas { opacity: 1; }
@@ -496,6 +495,21 @@
       ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
       ::view-transition-old(root) { z-index: 1; }
       ::view-transition-new(root) { z-index: 2; }
+
+      /* back to top */
+      .x-top { position: fixed; left: 18px; bottom: 18px; z-index: 70; width: 50px; height: 50px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; cursor: pointer; color: var(--x-text); background: var(--x-glass); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25); opacity: 0; visibility: hidden; transform: translateY(20px) scale(0.8); transition: opacity 0.35s, transform 0.45s var(--x-ease), visibility 0.35s; }
+      .x-top.is-on { opacity: 1; visibility: visible; transform: none; }
+      .x-top:hover .x-top__arrow { transform: translateY(-3px); }
+      .x-top:active { transform: scale(0.9); }
+      .x-top__ring { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+      .x-top__ring circle { fill: none; stroke: var(--x-line); stroke-width: 2.5; }
+      .x-top__ring .x-top__fill { stroke: var(--x-cyan); stroke-linecap: round; stroke-dasharray: 132; stroke-dashoffset: 132; }
+      .x-top__arrow { width: 20px; height: 20px; transition: transform 0.3s var(--x-ease); }
+      html.x-light .x-top { background: rgba(255, 255, 255, 0.9); color: #2a2540; box-shadow: 0 10px 30px rgba(40, 30, 90, 0.18); }
+      html.x-light .x-top__ring circle { stroke: rgba(40, 30, 90, 0.12); }
+      html.x-light .x-top__ring .x-top__fill { stroke: #7c3aed; }
+      body.x-locked .x-top { opacity: 0; visibility: hidden; }
+      @media (max-width: 640px) { .x-top { left: 12px; bottom: 12px; width: 44px; height: 44px; } }
 
       /* ===== theme toggle ===== */
       .x-nav ul { min-width: 0; flex: 0 1 auto; }
@@ -553,7 +567,7 @@
       html.x-light .x-close { color: #fff; }
       html.x-light .x-ccard .x-id { color: var(--x-cyan); }
       /* hero stays a dark cinematic card in both themes */
-      html.x-light .x-hero { --x-text: #ecebf5; --x-muted: #a7a3bf; --x-cyan: #22d3ee; --x-line: rgba(255, 255, 255, 0.1); --x-glass: rgba(255, 255, 255, 0.05); color: var(--x-text); background: #0d0b1a; box-shadow: 0 24px 70px rgba(40, 30, 90, 0.25); }
+      html.x-light .x-hero { --x-text: #ecebf5; --x-muted: #a7a3bf; --x-cyan: #22d3ee; --x-line: rgba(255, 255, 255, 0.1); --x-glass: rgba(255, 255, 255, 0.05); color: var(--x-text); background: #0d0b1a; box-shadow: 0 26px 70px -18px rgba(91, 33, 182, 0.5); }
       html.x-light .x-hero .x-btn { background: #1a1730; color: #fff; }
       html.x-light .x-hero .x-btn--primary { background: linear-gradient(120deg, #7c3aed, #5b21b6 45%, #0e7490); background-size: 200% 100%; }
 
@@ -569,6 +583,8 @@
   <body class="x-locked x-loading">
     <div class="x-loader" id="loader" aria-hidden="true"><div class="x-loader__box"><div class="x-loader__mark"><span class="x-loader__ring"></span><img class="x-loader__logo" src="logo-sm.webp" width="85" height="160" alt="" /></div><p class="x-loader__name">امیرحسین میری</p><div class="x-loader__bar"><i id="load-fill"></i></div><span class="x-loader__num" id="load-num">۰٪</span></div></div>
     <div class="x-progress" id="progress" aria-hidden="true"></div>
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="x-goo"><feGaussianBlur in="SourceGraphic" stdDeviation="3" result="b" /><feColorMatrix in="b" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -8" result="g" /><feComposite in="SourceGraphic" in2="g" operator="atop" /></filter></svg>
+    <button class="x-top" id="to-top" type="button" aria-label="برگشت به بالا"><svg class="x-top__ring" viewBox="0 0 48 48"><circle cx="24" cy="24" r="21" /><circle class="x-top__fill" id="top-fill" cx="24" cy="24" r="21" /></svg><svg class="x-top__arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7" /></svg></button>
     <canvas class="x-bgcanvas" id="bg" aria-hidden="true"></canvas>
     <div class="x-glow x-glow--a" aria-hidden="true"></div>
     <div class="x-glow x-glow--b" aria-hidden="true"></div>
@@ -842,7 +858,13 @@
         /* smooth mouse-wheel scrolling + scroll progress */
         (function () {
           var prog = $("#progress");
-          function onScroll() { var m = document.documentElement.scrollHeight - innerHeight; prog.style.transform = "scaleX(" + (m > 0 ? Math.min(1, scrollY / m) : 0) + ")"; }
+          var topBtn = $("#to-top"), topFill = $("#top-fill");
+          function onScroll() { var m = document.documentElement.scrollHeight - innerHeight, f = m > 0 ? Math.min(1, scrollY / m) : 0; prog.style.transform = "scaleX(" + f + ")"; topFill.style.strokeDashoffset = (132 * (1 - f)).toFixed(1); topBtn.classList.toggle("is-on", scrollY > innerHeight * 0.6); }
+          topBtn.addEventListener("click", function () {
+            var y0 = scrollY, t0 = performance.now(), D = Math.min(1100, 450 + y0 * 0.12);
+            if (reduce) { scrollTo(0, 0); return; }
+            (function step(t) { var p = Math.min(1, (t - t0) / D), e = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2; window.scrollTo({ top: y0 * (1 - e), behavior: "instant" }); if (p < 1) requestAnimationFrame(step); })(t0);
+          });
           addEventListener("scroll", onScroll, { passive: true }); onScroll();
           if (reduce || !matchMedia("(hover: hover) and (pointer: fine)").matches) return;
           var target = scrollY, cur = scrollY, last = scrollY, raf = 0;
@@ -1175,7 +1197,8 @@
             var dots = document.createElement("div"); dots.className = "x-cf__dots";
             dots.innerHTML = list.map(function (it, i) { return '<button type="button" data-dot="' + i + '" aria-label="' + esc(it.title) + '"></button>'; }).join("");
             grid.appendChild(root); grid.appendChild(dots);
-            cf = { root: root, slots: slots, dots: $$("button", dots), n: list.length, active: 0, off: 0 };
+            var blob = document.createElement("i"); blob.className = "x-cf__blob"; dots.appendChild(blob);
+            cf = { root: root, slots: slots, dots: $$("button", dots), blob: blob, dotOn: null, n: list.length, active: 0, off: 0 };
             root.addEventListener("mouseenter", function () { cfHover = true; });
             root.addEventListener("mouseleave", function () { cfHover = false; });
             root.addEventListener("keydown", function (e) {
@@ -1206,6 +1229,16 @@
           });
           var c = mod(Math.round(pos), n);
           cf.dots.forEach(function (b, i) { b.classList.toggle("is-on", i === c); });
+          cfBlob(c);
+        }
+        function cfBlob(c) {
+          var b = cf.dots[c], blob = cf.blob; if (!b || !blob) return;
+          var x = b.offsetLeft + b.offsetWidth / 2 - 5;
+          if (cf.dotOn == null || cf.dotOn === c) { if (cf.dotOn == null) { blob.style.transition = "none"; blob.style.left = x + "px"; blob.style.width = "10px"; void blob.offsetWidth; blob.style.transition = ""; } cf.dotOn = c; return; }
+          var p = cf.dots[cf.dotOn], px = p.offsetLeft + p.offsetWidth / 2 - 5;
+          cf.dotOn = c; clearTimeout(cf.blobT);
+          blob.style.left = Math.min(x, px) + "px"; blob.style.width = (Math.abs(x - px) + 10) + "px";
+          cf.blobT = setTimeout(function () { blob.style.left = x + "px"; blob.style.width = "10px"; }, 230);
         }
         function cfGo(k) { if (!cf || cf.n < 2) return; cf.active = cf.n > 2 ? k : mod(k, cf.n); cf.off = 0; cfLayout(); cfRestart(); }
         function cfRestart() {
@@ -1229,7 +1262,7 @@
           if (!cfDrag || !cf) return;
           var dx = e.clientX - cfDrag.x, dy = e.clientY - cfDrag.y;
           if (!cfDrag.moved) {
-            if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(dy)) { if (Math.abs(dy) > 12) cfDrag = null; return; }
+            if (Math.abs(dx) < 6 || Math.abs(dx) < Math.abs(dy) * 0.8) { if (Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(dx) * 1.5) cfDrag = null; return; }
             cfDrag.moved = true; cf.root.classList.add("is-drag");
             try { cf.root.setPointerCapture(cfDrag.id); } catch (x) {}
           }
@@ -1241,8 +1274,8 @@
           var d = cfDrag; cfDrag = null;
           if (!d.moved || !cf) return;
           cf.root.classList.remove("is-drag");
-          var step = Math.round(cf.off), fast = Math.abs(cf.off) > 0.15 && performance.now() - d.t < 280;
-          if (!step && fast) step = cf.off > 0 ? 1 : -1;
+          var step = Math.round(cf.off);
+          if (!step && Math.abs(cf.off) > 0.14) step = cf.off > 0 ? 1 : -1;
           cfNoClick = true; setTimeout(function () { cfNoClick = false; }, 60);
           cfGo(cf.active + step);
         }
