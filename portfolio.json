@@ -21,11 +21,51 @@
     },
     {
       "order": 3,
-      "title": "پوستر بسیج دانش آموزی",
+      "title": "پوستر بسیج دانش‌آموزی",
       "category": "ai",
       "media": "image",
       "file": "media/1796893142563-f1lj0.webp",
       "thumb": "media/1796893142563-f1lj0-thumb.webp"
+    },
+    {
+      "order": 4,
+      "title": "پوستر فهرست اعضای جمعیت هلال احمر دانش‌آموزی",
+      "category": "ai",
+      "media": "image",
+      "file": "media/1796915227088-m9d83.webp",
+      "thumb": "media/1796915227088-m9d83-thumb.webp"
+    },
+    {
+      "order": 5,
+      "title": "پوستر مشاوره تحصیلی و تربیتی",
+      "category": "ai",
+      "media": "image",
+      "file": "media/1796915231692-ztkz9.webp",
+      "thumb": "media/1796915231692-ztkz9-thumb.webp"
+    },
+    {
+      "order": 6,
+      "title": "روزنامه شکست راهبردی واشنگتن",
+      "category": "photo",
+      "media": "image",
+      "file": "media/1796915234806-rojbj.webp",
+      "thumb": "media/1796915234806-rojbj-thumb.webp"
+    },
+    {
+      "order": 7,
+      "title": "لوگو موشن گلیچ",
+      "category": "logo",
+      "media": "video",
+      "file": "media/1796915241552-yymz0.mp4",
+      "thumb": "media/1796915241552-yymz0-thumb.webp"
+    },
+    {
+      "order": 8,
+      "title": "لوگو کانون عترت",
+      "category": "logo",
+      "media": "image",
+      "file": "media/1796915264432-wvyhu.png",
+      "thumb": "media/1796915264432-wvyhu-thumb.webp"
     }
   ]
 }
