@@ -16,6 +16,13 @@
       "file": "media/1796892544730-xwcmw.mp4",
       "parts": 6,
       "mime": "video/mp4"
+    },
+    {
+      "order": 3,
+      "title": "پوستر بسیج دانش آموزی",
+      "category": "ai",
+      "media": "image",
+      "file": "media/1796893142563-f1lj0.webp"
     }
   ]
 }
