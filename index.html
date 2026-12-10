@@ -12,6 +12,9 @@
     />
     <link rel="stylesheet" href="hark.css" />
     <link rel="stylesheet" href="hark-hero.css" />
+    <link rel="icon" type="image/png" sizes="48x48" href="favicon.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
     <meta name="theme-color" content="#f4f2fa" />
     <script>
       (function () { try { if (localStorage.getItem("x-theme") !== "dark") document.documentElement.classList.add("x-light"); } catch (e) {} })();
@@ -32,6 +35,7 @@
       @supports (overflow: clip) { html, body { overflow-x: clip; } }
       body { background: var(--x-bg); color: var(--x-text); font-family: var(--x-font); font-size: 16px; line-height: 1.9; }
       body.x-locked { overflow: hidden; }
+      html.x-lock, html:has(body.x-locked) { overflow: hidden; }
       ::selection { background: var(--x-purple); color: #fff; }
       button, input, select, textarea { font-family: inherit; }
       .x-bgcanvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
@@ -944,6 +948,19 @@
         fixX(); window.addEventListener("load", fixX); window.addEventListener("pageshow", fixX);
         window.addEventListener("scroll", function () { if (window.scrollX) fixX(); }, { passive: true });
         window.addEventListener("resize", fixX);
+        /* lock the page behind open windows (html is the scroller here) */
+        (function () {
+          var h = document.documentElement, b = document.body;
+          function sync() { h.classList.toggle("x-lock", b.classList.contains("x-locked")); }
+          new MutationObserver(sync).observe(b, { attributes: true, attributeFilter: ["class"] }); sync();
+          function block(e) {
+            if (!b.classList.contains("x-locked") || !$("#lightbox").classList.contains("is-open")) return;
+            if (e.target.closest && e.target.closest("#lb-title, .x-vp__menu")) return;
+            if (e.cancelable) e.preventDefault();
+          }
+          addEventListener("wheel", block, { passive: false });
+          addEventListener("touchmove", function (e) { if (e.touches.length === 1) block(e); }, { passive: false });
+        })();
         /* loader: fills as things really load, lifts when everything is in */
         var dataDone, dataReady = new Promise(function (r) { dataDone = r; });
         function hideLoader() { $("#loader").classList.add("is-done"); document.body.classList.remove("x-locked"); setTimeout(function () { document.body.classList.remove("x-loading"); }, reduce ? 0 : 350); }
