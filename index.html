@@ -12,9 +12,9 @@
     />
     <link rel="stylesheet" href="hark.css" />
     <link rel="stylesheet" href="hark-hero.css" />
-    <meta name="theme-color" content="#07060d" />
+    <meta name="theme-color" content="#f4f2fa" />
     <script>
-      (function () { try { if (localStorage.getItem("x-theme") === "light") document.documentElement.classList.add("x-light"); } catch (e) {} })();
+      (function () { try { if (localStorage.getItem("x-theme") !== "dark") document.documentElement.classList.add("x-light"); } catch (e) {} })();
     </script>
     <style>
       :root {
@@ -266,6 +266,7 @@
       .x-input { width: 100%; margin-top: 18px; min-height: 48px; padding: 0 16px; border-radius: 14px; border: 1px solid var(--x-line); background: rgba(255, 255, 255, 0.05); color: #fff; font-size: 16px; outline: none; transition: border-color 0.2s, box-shadow 0.2s; }
       .x-input:focus { border-color: var(--x-cyan); box-shadow: 0 0 0 4px rgba(34, 211, 238, 0.15); }
       textarea.x-input { min-height: 260px; padding: 14px; direction: ltr; font-family: "Geist Mono", ui-monospace, monospace; font-size: 13px; resize: vertical; }
+      .x-btn:disabled, .x-btn.is-busy { opacity: 0.45; cursor: not-allowed; pointer-events: none; animation: none; transform: none; box-shadow: none; filter: grayscale(0.4); }
       .x-prog { height: 8px; margin-top: 10px; border-radius: 99px; background: var(--x-line); overflow: hidden; }
       .x-prog[hidden] { display: none; }
       .x-prog i { display: block; height: 100%; width: 0; border-radius: 99px; background: linear-gradient(90deg, var(--x-purple), var(--x-cyan)); box-shadow: 0 0 12px rgba(34, 211, 238, 0.5); transition: width 0.3s ease; }
@@ -1551,8 +1552,16 @@
           });
         }
         function safeName(n) { var ext = (n.match(/\.[a-z0-9]+$/i) || [""])[0].toLowerCase(); return "media/" + Date.now() + "-" + Math.random().toString(36).slice(2, 7) + ext; }
+        var saving = false;
+        function saveBusy(on) {
+          saving = on;
+          var b = $("#save-go"), o = $("#save-open");
+          b.disabled = on; b.textContent = on ? "در حال ذخیره…" : "ذخیره";
+          if (o) { o.disabled = on; o.classList.toggle("is-busy", on); }
+        }
         function setStatus(t) { $("#save-status").textContent = t; }
         function openSave() {
+          if (saving) { openModal($("#save"), $("#save-go")); return; }
           $("#save-err").textContent = ""; setStatus(""); $("#save-prog").hidden = true; $("#save-info").textContent = "";
           $("#token-wrap").style.display = ghToken() ? "none" : "block";
           $("#gh-token").value = "";
@@ -1566,10 +1575,10 @@
           if (t) { sessToken = t; if ($("#gh-remember").checked) store.set("gh-token", t); }
           var token = ghToken();
           if (!token) { $("#save-err").textContent = "توکن گیت‌هاب را وارد کنید."; return; }
-          $("#save-err").textContent = ""; $("#save-go").disabled = true;
+          $("#save-err").textContent = ""; saveBusy(true);
           var pending = items.filter(function (it) { return /^data:/.test(it.src); });
           var big = pending.filter(function (it) { return it.src.length * 0.75 > 25 * 1024 * 1024; });
-          if (big.length) { $("#save-err").textContent = "فایل «" + big[0].file + "» بزرگ‌تر از ۲۵ مگابایت است؛ لطفاً حجمش را کم کنید."; $("#save-go").disabled = false; return; }
+          if (big.length) { $("#save-err").textContent = "فایل «" + big[0].file + "» بزرگ‌تر از ۲۵ مگابایت است؛ لطفاً حجمش را کم کنید."; saveBusy(false); return; }
           var PART = 3 * 1398101 * 4 / 3; /* ~4 MB of data per part (base64 length, multiple of 4) */
           var total = 0, doneBytes = 0;
           pending.forEach(function (it) { total += it.src.length - it.src.indexOf(",") - 1; });
@@ -1617,11 +1626,11 @@
             });
             putFile("portfolio.json", b64utf8(JSON.stringify({ ownerId: OWNER_ID, portfolio: data }, null, 2)), "Update portfolio", token).then(function () {
               $("#save-bar").style.width = "100%"; setStatus("ذخیره شد ✓ حدود ۱ تا ۲ دقیقه دیگر روی لینک اصلی دیده می‌شود.");
-              $("#save-go").disabled = false; $("#token-wrap").style.display = "none";
+              saveBusy(false); $("#token-wrap").style.display = "none";
             }).catch(fail);
           }
           function fail(err) {
-            $("#save-go").disabled = false;
+            saveBusy(false);
             if (err && (err.status === 401 || err.status === 403)) { try { localStorage.removeItem("gh-token"); } catch (x) {} sessToken = ""; $("#token-wrap").style.display = "block"; $("#save-err").textContent = "توکن نامعتبر است یا اجازهٔ نوشتن ندارد."; }
             else if (!err || !err.status) $("#save-err").textContent = "اینترنت چند بار پشت‌سرهم قطع شد. قسمت‌هایی که رفته‌اند حفظ شده‌اند؛ دوباره «ذخیره» را بزنید تا از همان‌جا ادامه دهد.";
             else $("#save-err").textContent = "خطا در ذخیره: " + err.message;
