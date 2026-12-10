@@ -266,6 +266,10 @@
       .x-input { width: 100%; margin-top: 18px; min-height: 48px; padding: 0 16px; border-radius: 14px; border: 1px solid var(--x-line); background: rgba(255, 255, 255, 0.05); color: #fff; font-size: 16px; outline: none; transition: border-color 0.2s, box-shadow 0.2s; }
       .x-input:focus { border-color: var(--x-cyan); box-shadow: 0 0 0 4px rgba(34, 211, 238, 0.15); }
       textarea.x-input { min-height: 260px; padding: 14px; direction: ltr; font-family: "Geist Mono", ui-monospace, monospace; font-size: 13px; resize: vertical; }
+      .x-prog { height: 8px; margin-top: 10px; border-radius: 99px; background: var(--x-line); overflow: hidden; }
+      .x-prog[hidden] { display: none; }
+      .x-prog i { display: block; height: 100%; width: 0; border-radius: 99px; background: linear-gradient(90deg, var(--x-purple), var(--x-cyan)); box-shadow: 0 0 12px rgba(34, 211, 238, 0.5); transition: width 0.3s ease; }
+      .x-prog__info { margin-top: 6px; font-size: 13px; color: var(--x-muted); font-variant-numeric: tabular-nums; min-height: 1.3em; }
       .x-modal__row { display: flex; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
       .x-error { color: #f87171 !important; min-height: 1.6em; }
       .x-shake { animation: x-shake 0.4s; }
@@ -631,6 +635,8 @@
         </div>
         <p class="x-error" id="save-err" aria-live="polite"></p>
         <p id="save-status" aria-live="polite" style="min-height:1.4em"></p>
+        <div class="x-prog" id="save-prog" hidden><i id="save-bar"></i></div>
+        <p class="x-prog__info" id="save-info"></p>
         <div class="x-modal__row">
           <button class="x-btn x-btn--primary" type="submit" id="save-go">ذخیره</button>
           <button class="x-btn" type="button" data-close>بستن</button>
@@ -888,8 +894,28 @@
         function fromSaved(list) {
           return list.map(function (p) {
             var type = p.media === "video" || p.media === "image" ? p.media : "gradient";
-            return { id: "w" + (++uid), title: p.title || "", cat: CATS[p.category] ? p.category : "photo", src: p.file ? asset(p.file) : "", type: type, file: p.file || "" };
+            var o = { id: "w" + (++uid), title: p.title || "", cat: CATS[p.category] ? p.category : "photo", src: p.file ? asset(p.file) : "", type: type, file: p.file || "", parts: p.parts || 0, mime: p.mime || "" };
+            if (o.parts > 0) { o.src = ""; loadParts(o); }
+            return o;
           });
+        }
+        /* big videos are stored as several parts and joined back here */
+        var partCache = {};
+        function loadParts(it) {
+          var key = it.file + "#" + it.parts;
+          if (!partCache[key]) {
+            var list = [];
+            for (var k = 0; k < it.parts; k++) list.push(fetch(it.file + ".part" + k).then(function (r) { if (!r.ok) throw new Error("part"); return r.arrayBuffer(); }));
+            partCache[key] = Promise.all(list).then(function (bufs) { return URL.createObjectURL(new Blob(bufs, { type: it.mime || "video/mp4" })); });
+            partCache[key].catch(function () { delete partCache[key]; });
+          }
+          partCache[key].then(function (url) {
+            if (it.parts && it.file + "#" + it.parts === key) {
+              it.src = url;
+              var el = typeof grid !== "undefined" && grid.querySelector('[data-id="' + it.id + '"]');
+              if (el && typeof updateCard === "function") updateCard(el, it); else if (typeof render === "function") render();
+            }
+          }, function () {});
         }
         fetch("portfolio.json?v=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
           if (d && Array.isArray(d.portfolio) && d.portfolio.length && !editing) { items = fromSaved(d.portfolio); render(); }
@@ -1358,7 +1384,7 @@
           rd.onload = function () {
             input.value = "";
             var apply = function (src, name) {
-              it.src = src; it.type = isVideo ? "video" : "image"; it.file = name;
+              it.src = src; it.type = isVideo ? "video" : "image"; it.file = name; it.parts = 0; it.mime = isVideo ? (f.type || "video/mp4") : ""; it._up = null;
               var el = grid.querySelector('[data-id="' + it.id + '"]'); if (el) { updateCard(el, it); el.classList.remove("is-entering"); void el.offsetWidth; el.classList.add("is-entering"); }
             };
             if (isVideo || /gif|svg/.test(f.type)) return apply(rd.result, f.name);
@@ -1441,7 +1467,7 @@
         /* export */
         function openExport() {
           var data = items.map(function (it, i) {
-            var file = it.type === "gradient" ? null : (/^data:/.test(it.src) ? it.file : it.src);
+            var file = it.type === "gradient" ? null : (/^(data|blob):/.test(it.src) || it.parts ? it.file : it.src);
             return { order: i + 1, title: it.title, category: it.cat, categoryLabel: CATS[it.cat], media: it.type, file: file };
           });
           $("#export-text").value = JSON.stringify({ ownerId: OWNER_ID, portfolio: data }, null, 2);
@@ -1484,6 +1510,36 @@
             return new Promise(function (r) { setTimeout(r, 2500); }).then(fn);
           });
         }
+        function xhrPut(path, body, token, onProg) {
+          return new Promise(function (res, rej) {
+            var x = new XMLHttpRequest();
+            x.open("PUT", api + path);
+            x.setRequestHeader("Authorization", "Bearer " + token);
+            x.setRequestHeader("Accept", "application/vnd.github+json");
+            x.timeout = 180000;
+            if (onProg) x.upload.onprogress = function (e) { if (e.lengthComputable) onProg(e.loaded / e.total); };
+            x.onload = function () {
+              var j = {}; try { j = JSON.parse(x.responseText); } catch (e) {}
+              if (x.status === 422) return res(j); /* already there from an earlier try */
+              if (x.status >= 200 && x.status < 300) return res(j);
+              var er = new Error(j.message || "HTTP " + x.status); er.status = x.status; rej(er);
+            };
+            x.onerror = x.ontimeout = x.onabort = function () { rej(new Error("net")); };
+            x.send(JSON.stringify(body));
+          });
+        }
+        function putWithRetries(path, b64, msg, token, onProg, onRetry) {
+          var tries = 0, max = 5;
+          function go() {
+            tries++;
+            return xhrPut(path, { message: msg, content: b64, branch: GH.branch }, token, onProg).catch(function (e) {
+              if ((e && e.status && e.status !== 500 && e.status !== 502 && e.status !== 503) || tries >= max) throw e;
+              onRetry(tries + 1, max);
+              return new Promise(function (r) { setTimeout(r, 2000 * tries); }).then(go);
+            });
+          }
+          return go();
+        }
         function putNew(path, b64, msg, token) {
           return withRetry(function () { return ghReq(path, "PUT", { message: msg, content: b64, branch: GH.branch }, token); });
         }
@@ -1497,7 +1553,7 @@
         function safeName(n) { var ext = (n.match(/\.[a-z0-9]+$/i) || [""])[0].toLowerCase(); return "media/" + Date.now() + "-" + Math.random().toString(36).slice(2, 7) + ext; }
         function setStatus(t) { $("#save-status").textContent = t; }
         function openSave() {
-          $("#save-err").textContent = ""; setStatus("");
+          $("#save-err").textContent = ""; setStatus(""); $("#save-prog").hidden = true; $("#save-info").textContent = "";
           $("#token-wrap").style.display = ghToken() ? "none" : "block";
           $("#gh-token").value = "";
           openModal($("#save"), ghToken() ? $("#save-go") : $("#gh-token"));
@@ -1514,29 +1570,60 @@
           var pending = items.filter(function (it) { return /^data:/.test(it.src); });
           var big = pending.filter(function (it) { return it.src.length * 0.75 > 25 * 1024 * 1024; });
           if (big.length) { $("#save-err").textContent = "فایل «" + big[0].file + "» بزرگ‌تر از ۲۵ مگابایت است؛ لطفاً حجمش را کم کنید."; $("#save-go").disabled = false; return; }
+          var PART = 3 * 1398101 * 4 / 3; /* ~4 MB of data per part (base64 length, multiple of 4) */
+          var total = 0, doneBytes = 0;
+          pending.forEach(function (it) { total += it.src.length - it.src.indexOf(",") - 1; });
+          function mb(n) { return fa((n * 0.75 / 1048576).toFixed(1)); }
+          function showProg(cur) {
+            var d = doneBytes + cur, pc = total ? Math.min(100, Math.floor(d / total * 100)) : 100;
+            $("#save-prog").hidden = false; $("#save-bar").style.width = pc + "%";
+            $("#save-info").textContent = fa(pc) + "٪ — " + mb(d) + " از " + mb(total) + " مگابایت";
+          }
           var i = 0;
+          if (pending.length) showProg(0);
           (function next() {
             if (i >= pending.length) return saveJson();
-            var it = pending[i++], path = safeName(it.file || "file");
-            setStatus("در حال آپلود فایل " + fa(i) + " از " + fa(pending.length) + "…");
-            putNew(path, it.src.split(",")[1], "Upload " + (it.file || path), token).then(function () {
-              it.file = path; it.src = path; next();
-            }).catch(fail);
+            var it = pending[i++], b64 = it.src.slice(it.src.indexOf(",") + 1);
+            var label = "فایل " + fa(i) + " از " + fa(pending.length);
+            if (!it._up) it._up = { base: safeName(it.file || "file"), done: 0 };
+            var base = it._up.base, isVid = it.type === "video", n = isVid && b64.length > PART ? Math.ceil(b64.length / PART) : 1;
+            for (var k = 0; k < it._up.done; k++) doneBytes += Math.min(PART, b64.length - k * PART);
+            function finish() {
+              it.file = base; it.parts = n > 1 ? n : 0; if (n > 1) it.mime = it.mime || "video/mp4";
+              it.src = n > 1 ? URL.createObjectURL(dataToBlob(it.src)) : base; it._up = null; next();
+            }
+            (function part() {
+              var k = it._up.done;
+              if (k >= n) return finish();
+              var chunk = n > 1 ? b64.slice(k * PART, (k + 1) * PART) : b64;
+              setStatus("در حال آپلود " + label + (n > 1 ? " — قطعه " + fa(k + 1) + " از " + fa(n) : "") + "…");
+              putWithRetries(n > 1 ? base + ".part" + k : base, chunk, "Upload " + (it.file || base) + (n > 1 ? " part " + (k + 1) + "/" + n : ""), token,
+                function (f) { showProg(chunk.length * f); },
+                function (t, m) { setStatus("اتصال قطع شد؛ تلاش دوباره (" + fa(t) + " از " + fa(m) + ")… " + label + (n > 1 ? " — قطعه " + fa(k + 1) : "")); }
+              ).then(function () { doneBytes += chunk.length; it._up.done = k + 1; showProg(0); part(); }).catch(fail);
+            })();
           })();
+          function dataToBlob(d) {
+            var c = d.indexOf(","), bin = atob(d.slice(c + 1)), u = new Uint8Array(bin.length);
+            for (var q = 0; q < bin.length; q++) u[q] = bin.charCodeAt(q);
+            return new Blob([u], { type: (d.slice(5, c).split(";")[0]) || "video/mp4" });
+          }
           function saveJson() {
             setStatus("در حال ذخیره ترتیب و عنوان‌ها…");
             var data = items.map(function (it, k) {
-              return { order: k + 1, title: it.title, category: it.cat, media: it.type, file: it.type === "gradient" ? null : it.file };
+              var o = { order: k + 1, title: it.title, category: it.cat, media: it.type, file: it.type === "gradient" ? null : it.file };
+              if (it.parts && it.type === "video") { o.parts = it.parts; o.mime = it.mime || "video/mp4"; }
+              return o;
             });
             putFile("portfolio.json", b64utf8(JSON.stringify({ ownerId: OWNER_ID, portfolio: data }, null, 2)), "Update portfolio", token).then(function () {
-              setStatus("ذخیره شد ✓ حدود ۱ تا ۲ دقیقه دیگر روی لینک اصلی دیده می‌شود.");
+              $("#save-bar").style.width = "100%"; setStatus("ذخیره شد ✓ حدود ۱ تا ۲ دقیقه دیگر روی لینک اصلی دیده می‌شود.");
               $("#save-go").disabled = false; $("#token-wrap").style.display = "none";
             }).catch(fail);
           }
           function fail(err) {
             $("#save-go").disabled = false;
             if (err && (err.status === 401 || err.status === 403)) { try { localStorage.removeItem("gh-token"); } catch (x) {} sessToken = ""; $("#token-wrap").style.display = "block"; $("#save-err").textContent = "توکن نامعتبر است یا اجازهٔ نوشتن ندارد."; }
-            else if (!err || !err.status) $("#save-err").textContent = "اتصال به گیت‌هاب وسط کار قطع شد. معمولاً یعنی فایل حجیم است یا اینترنت/فیلترشکن ناپایدار است. فایل‌هایی که آپلود شده‌اند حفظ می‌شوند؛ دوباره «ذخیره» را بزنید.";
+            else if (!err || !err.status) $("#save-err").textContent = "اینترنت چند بار پشت‌سرهم قطع شد. قسمت‌هایی که رفته‌اند حفظ شده‌اند؛ دوباره «ذخیره» را بزنید تا از همان‌جا ادامه دهد.";
             else $("#save-err").textContent = "خطا در ذخیره: " + err.message;
             setStatus("");
           }
