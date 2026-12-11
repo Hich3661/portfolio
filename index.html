@@ -2080,94 +2080,131 @@
         $("#edit-exit").addEventListener("click", function () { setEditing(false); });
 
 
-        /* visitor stats: counters on abacus, visit log on ntfy (kept 12h there, then in the owner's browser) */
-        var ST = { ns: "hich3661-portfolio", topic: "hich3661-v-pagfcar0kdhphlnso6" };
+        /* visitor stats: everything on abacus (reachable from Iran); each visit = a few numeric keys r<idx>m/c1/c2/f/e */
+        var ST = { ns: "hich3661-portfolio" };
         var abacus = "https://abacus.jasoncameron.dev/";
-        function stHit(k) { return fetch(abacus + "hit/" + ST.ns + "/" + k, { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); }
-        function stGet(k) { return fetch(abacus + "get/" + ST.ns + "/" + k, { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : { value: 0 }; }).then(function (j) { return (j && j.value) || 0; }).catch(function () { return null; }); }
+        function stHit(k) { return fetch(abacus + "hit/" + ST.ns + "/" + k, { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { return j ? j.value : null; }).catch(function () { return null; }); }
+        function stGetRaw(k) { return fetch(abacus + "get/" + ST.ns + "/" + k, { cache: "no-store" }).then(function (r) { if (r.status === 404) return 0; if (r.status === 429) return "wait"; return r.ok ? r.json().then(function (j) { return (j && j.value) || 0; }) : null; }).catch(function () { return null; }); }
+        function stGet(k) { return stGetRaw(k).then(function (v) { return v === "wait" ? null : v; }); }
+        function stCreate(k, v) { return fetch(abacus + "create/" + ST.ns + "/" + k + "?initializer=" + Math.max(0, Math.floor(v)), { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); }
         function tehranDay() { try { return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tehran" }).format(new Date()).replace(/-/g, ""); } catch (e) { return new Date().toISOString().slice(0, 10).replace(/-/g, ""); } }
-        function stPost(o) {
-          var body = JSON.stringify(o), url = "https://ntfy.sh/" + ST.topic;
-          if (o.t === "e" && navigator.sendBeacon) { try { if (navigator.sendBeacon(url, body)) return; } catch (x) {} }
-          fetch(url, { method: "POST", body: body, keepalive: true }).catch(function () {});
-        }
+        var B40 = "0123456789abcdefghijklmnopqrstuvwxyz .-,";
+        function enc9(t) { t = String(t || "").toLowerCase().replace(/[^0-9a-z .\-,]/g, "").slice(0, 9); var v = 0, m = 1; for (var i = 0; i < t.length; i++) { v += (B40.indexOf(t[i]) + 1) * m; m *= 41; } return v; }
+        function dec9(v) { var t = ""; for (var i = 0; i < 9 && v > 0; i++) { var d = v % 41; v = Math.floor(v / 41); if (d) t += B40[d - 1]; } return t; }
+        var T0 = Date.UTC(2026, 0, 1), P22 = 4194304;
+        var OS = ["نامشخص", "اندروید", "iOS", "ویندوز", "مک", "لینوکس"], BR = ["نامشخص", "Chrome", "Safari", "Firefox", "Edge", "Samsung", "Opera"], DV = ["کامپیوتر", "گوشی", "تبلت"];
         function isOwner() { return store.get("miri-edit") === "1" || store.get("x-owner") === "1"; }
         (function track() {
           if (isOwner() || /bot|crawl|spider|preview/i.test(navigator.userAgent)) return;
           var vid = store.get("x-vid"), fresh = !vid;
           if (fresh) { vid = Math.random().toString(36).slice(2, 8); store.set("x-vid", vid); }
           var vc = (parseInt(store.get("x-vc") || "0", 10) || 0) + 1; store.set("x-vc", String(vc));
-          var sid = Math.random().toString(36).slice(2, 10), t0 = Date.now(), works = [], ended = false;
+          var t0 = Date.now(), works = [], idx = null, endKey = null;
           stHit("views"); stHit("d-" + tehranDay()); if (fresh) stHit("visitors");
           var lastMin = -1;
           function ping() { if (document.hidden || isOwner()) return; var m = Math.floor(Date.now() / 60000); if (m !== lastMin) { lastMin = m; stHit("on-" + m); } }
           ping(); setInterval(ping, 5000); document.addEventListener("visibilitychange", ping);
           var ua = navigator.userAgent;
-          var os = /iPhone|iPad|iPod/.test(ua) ? "iOS" : /Android/.test(ua) ? "اندروید" : /Windows/.test(ua) ? "ویندوز" : /Mac OS/.test(ua) ? "مک" : /Linux/.test(ua) ? "لینوکس" : "نامشخص";
-          var br = /Edg\//.test(ua) ? "Edge" : /SamsungBrowser/.test(ua) ? "Samsung" : /OPR\/|Opera/.test(ua) ? "Opera" : /Firefox|FxiOS/.test(ua) ? "Firefox" : /Chrome|CriOS/.test(ua) ? "Chrome" : /Safari/.test(ua) ? "Safari" : "نامشخص";
-          var dev = /Mobi|Android|iPhone|iPod/.test(ua) ? "گوشی" : /iPad|Tablet/.test(ua) ? "تبلت" : "کامپیوتر";
-          var ref = ""; try { ref = document.referrer ? new URL(document.referrer).hostname : ""; if (ref === location.hostname) ref = ""; } catch (x) {}
-          var base = { t: "v", sid: sid, vid: vid, n: vc, ts: t0, dev: dev, os: os, br: br, scr: screen.width + "×" + screen.height, ref: ref, lang: navigator.language || "" };
-          var done = false;
-          function send(geo) { if (done) return; done = true; if (geo) { base.city = geo.city || ""; base.country = geo.country || ""; base.cc = geo.country_code || ""; base.org = geo.organization_name || ""; } stPost(base); }
-          var ctl = window.AbortController ? new AbortController() : null;
-          setTimeout(function () { if (ctl) ctl.abort(); send(null); }, 5000);
-          fetch("https://get.geojs.io/v1/ip/geo.json", ctl ? { signal: ctl.signal } : {}).then(function (r) { return r.json(); }).then(send).catch(function () { send(null); });
+          var os = /iPhone|iPad|iPod/.test(ua) ? 2 : /Android/.test(ua) ? 1 : /Windows/.test(ua) ? 3 : /Mac OS/.test(ua) ? 4 : /Linux/.test(ua) ? 5 : 0;
+          var br = /Edg\//.test(ua) ? 4 : /SamsungBrowser/.test(ua) ? 5 : /OPR\/|Opera/.test(ua) ? 6 : /Firefox|FxiOS/.test(ua) ? 3 : /Chrome|CriOS/.test(ua) ? 1 : /Safari/.test(ua) ? 2 : 0;
+          var dev = /iPad|Tablet/.test(ua) ? 2 : /Mobi|Android|iPhone|iPod/.test(ua) ? 1 : 0;
+          var ref = ""; try { ref = document.referrer ? new URL(document.referrer).hostname.replace(/^www\./, "") : ""; if (ref === location.hostname) ref = ""; } catch (x) {}
+          var tsMin = Math.floor((t0 - T0) / 60000);
+          var meta = tsMin + P22 * (dev + 4 * os + 32 * br + 256 * Math.min(vc, 1023) + 262144 * (fresh ? 1 : 0));
+          stHit("lg-n").then(function (n) {
+            if (!n) return; idx = n;
+            stCreate("r" + n + "m", meta);
+            if (ref) stCreate("r" + n + "f", enc9(ref));
+            geo().then(function (g) {
+              if (!g || !g.city && !g.cc) return;
+              var t = ((g.cc || "--").slice(0, 2) + (g.city || "")).toLowerCase();
+              stCreate("r" + n + "c1", enc9(t.slice(0, 9))); if (t.length > 9) stCreate("r" + n + "c2", enc9(t.slice(9, 18)));
+            });
+          });
+          function geo() {
+            function get(u, map) { var c = window.AbortController ? new AbortController() : null; setTimeout(function () { if (c) c.abort(); }, 4500); return fetch(u, c ? { signal: c.signal } : {}).then(function (r) { return r.json(); }).then(map); }
+            return get("https://get.geojs.io/v1/ip/geo.json", function (j) { return { city: j.city, cc: j.country_code }; })
+              .catch(function () { return get("https://ipwho.is/", function (j) { return { city: j.city, cc: j.country_code }; }); })
+              .catch(function () { return null; });
+          }
           new MutationObserver(function () {
-            if ($("#lightbox").classList.contains("is-open")) setTimeout(function () { var t = ($("#lb-title").textContent || "").trim().slice(0, 60); if (t && works.indexOf(t) < 0 && works.length < 15) works.push(t); }, 80);
+            if ($("#lightbox").classList.contains("is-open")) setTimeout(function () { var t = ($("#lb-title").textContent || "").trim(); if (t && works.indexOf(t) < 0) works.push(t); }, 80);
           }).observe($("#lightbox"), { attributes: true, attributeFilter: ["class"] });
-          function end() { if (ended || isOwner()) return; ended = true; stPost({ t: "e", sid: sid, dur: Math.round((Date.now() - t0) / 1000), w: works }); }
+          function end() {
+            if (!idx || isOwner()) return;
+            var v = Math.min(Math.round((Date.now() - t0) / 1000), 999999) + 1000000 * Math.min(works.length, 99);
+            var u = abacus + (endKey ? "set/" : "create/") + ST.ns + "/r" + idx + "e" + (endKey ? "?value=" + v : "?initializer=" + v);
+            if (endKey) fetch(u, { method: "POST", headers: { Authorization: "Bearer " + endKey }, keepalive: true }).catch(function () {});
+            else fetch(u, { keepalive: true }).then(function (r) { return r.json(); }).then(function (j) { if (j && j.admin_key) endKey = j.admin_key; }).catch(function () {});
+          }
           addEventListener("pagehide", end);
-          document.addEventListener("visibilitychange", function () { if (document.hidden) end(); else ended = false; });
+          document.addEventListener("visibilitychange", function () { if (document.hidden) end(); });
         })();
 
-        function stLoadLog() { try { return JSON.parse(store.get("x-visits") || "{}") || {}; } catch (e) { return {}; } }
         function stDur(s) { if (!s) return ""; if (s < 60) return fa(s) + " ثانیه"; var m = Math.round(s / 60); return m < 60 ? fa(m) + " دقیقه" : fa(Math.floor(m / 60)) + " ساعت و " + fa(m % 60) + " دقیقه"; }
         function stTime(ts) {
           try { return new Intl.DateTimeFormat("fa-IR", { timeZone: "Asia/Tehran", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date(ts)); } catch (e) { return new Date(ts).toLocaleString(); }
         }
-        var stTimer = null;
+        var CC = { ir: "ایران", us: "آمریکا", de: "آلمان", nl: "هلند", gb: "انگلیس", fr: "فرانسه", tr: "ترکیه", ae: "امارات", ca: "کانادا", se: "سوئد", fi: "فنلاند", ru: "روسیه", af: "افغانستان", iq: "عراق", am: "ارمنستان", jp: "ژاپن", sg: "سنگاپور", au: "استرالیا", it: "ایتالیا", es: "اسپانیا", at: "اتریش", ch: "سوئیس", pl: "لهستان", ro: "رومانی", bg: "بلغارستان", qa: "قطر", om: "عمان", pk: "پاکستان", in: "هند" };
+        var CITY = { tehran: "تهران", qom: "قم", zahedan: "زاهدان", mashhad: "مشهد", isfahan: "اصفهان", shiraz: "شیراز", tabriz: "تبریز", karaj: "کرج", ahvaz: "اهواز", kerman: "کرمان", rasht: "رشت", kermanshah: "کرمانشاه", urmia: "ارومیه", yazd: "یزد", arak: "اراک", hamadan: "همدان", zanjan: "زنجان", ardabil: "اردبیل", sari: "ساری", gorgan: "گرگان", qazvin: "قزوین", kashan: "کاشان", bandar: "بندر", "bandar abbas": "بندرعباس", bushehr: "بوشهر", birjand: "بیرجند", sanandaj: "سنندج", khorramabad: "خرم‌آباد", semnan: "سمنان", ilam: "ایلام", yasuj: "یاسوج", shahrekord: "شهرکرد", bojnurd: "بجنورد", zabol: "زابل", chabahar: "چابهار", iranshahr: "ایرانشهر" };
+        var stBusy = false;
+        function stLog() { try { return JSON.parse(store.get("x-vlog") || "{}") || {}; } catch (e) { return {}; } }
+        function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+        function stGetSlow(k) { return stGetRaw(k).then(function (v) { return v === "wait" ? sleep(3500).then(function () { return stGetSlow(k); }) : v; }); }
         function stRefresh() {
           var m = Math.floor(Date.now() / 60000);
           Promise.all([stGet("on-" + m), stGet("on-" + (m - 1))]).then(function (v) { $("#st-live").textContent = v[0] === null ? "؟" : fa(Math.max(v[0], v[1] || 0)); });
           stGet("d-" + tehranDay()).then(function (v) { $("#st-today").textContent = v === null ? "؟" : fa(v); });
           stGet("views").then(function (v) { $("#st-views").textContent = v === null ? "؟" : fa(v); });
           stGet("visitors").then(function (v) { $("#st-people").textContent = v === null ? "؟" : fa(v); });
-          fetch("https://ntfy.sh/" + ST.topic + "/json?poll=1&since=all", { cache: "no-store" }).then(function (r) { return r.text(); }).then(function (txt) {
-            var log = stLoadLog();
-            txt.split("\n").forEach(function (line) {
-              if (!line) return; var ev, o; try { ev = JSON.parse(line); o = JSON.parse(ev.message); } catch (x) { return; }
-              if (!o || !o.sid) return;
-              if (o.t === "v") log[o.sid] = Object.assign(log[o.sid] || {}, o);
-              else if (o.t === "e") { var r = log[o.sid] || (log[o.sid] = { sid: o.sid, ts: ev.time * 1000 }); r.dur = Math.max(r.dur || 0, o.dur || 0); if (o.w && o.w.length) r.w = o.w; }
+          if (stBusy) return; stBusy = true;
+          var log = stLog();
+          stRender(log);
+          stGet("lg-n").then(function (total) {
+            if (total === null) { stBusy = false; $("#st-note").textContent = "اتصال برقرار نشد"; return; }
+            var want = [];
+            for (var i = total; i > 0 && i > total - 60; i--) {
+              var r = log[i];
+              if (!r || (!r.e && Date.now() - (r.ts || 0) < 6 * 3600000 && Date.now() - (r.at || 0) > 60000)) want.push(i);
+            }
+            var chain = Promise.resolve();
+            want.forEach(function (i) {
+              chain = chain.then(function () {
+                if (!$("#stats").classList.contains("is-open")) return;
+                var r = log[i] || {}, keys = r.m ? ["e"] : ["m", "c1", "c2", "f", "e"];
+                return keys.reduce(function (p, k) { return p.then(function () { return stGetSlow("r" + i + k).then(function (v) { if (v !== null) r[k] = v; return sleep(120); }); }); }, Promise.resolve()).then(function () {
+                  if (!r.m) return; r.at = Date.now(); r.ts = T0 + (r.m % P22) * 60000; log[i] = r; store.set("x-vlog", JSON.stringify(log)); stRender(log);
+                });
+              });
             });
-            var keys = Object.keys(log).sort(function (a, b) { return (log[b].ts || 0) - (log[a].ts || 0); }).slice(0, 400), keep = {};
-            keys.forEach(function (k) { keep[k] = log[k]; }); store.set("x-visits", JSON.stringify(keep));
-            stRender(keys.map(function (k) { return keep[k]; }));
-          }).catch(function () { stRender(Object.values ? Object.values(stLoadLog()).sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); }) : [], true); });
+            chain.then(function () { stBusy = false; stRender(log); });
+          });
         }
         function esc(t) { return String(t == null ? "" : t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
-        function stRender(list, offline) {
+        function stRender(log) {
+          var ids = Object.keys(log).map(Number).sort(function (a, b) { return b - a; });
           var box = $("#st-list");
-          $("#st-note").textContent = offline ? "اتصال برقرار نشد؛ آخرین لیست ذخیره‌شده" : (list.length ? fa(list.length) + " بازدید" : "");
-          if (!list.length) { box.innerHTML = '<p class="x-st__empty">هنوز بازدیدی ثبت نشده است.</p>'; return; }
-          box.innerHTML = list.map(function (r) {
-            var place = [r.city, r.country].filter(Boolean).join("، ") || "مکان نامشخص";
-            var who = r.vid ? "بازدیدکننده " + esc(r.vid) : "بازدیدکننده";
-            var tag = r.n > 1 ? '<span class="x-st__tag x-st__tag--old">دفعهٔ ' + fa(r.n) + '</span>' : (r.n ? '<span class="x-st__tag">جدید</span>' : "");
-            var meta = [r.dev, r.os, r.br].filter(Boolean).join(" · ");
-            var from = r.ref ? "از " + esc(r.ref) : "ورود مستقیم";
+          $("#st-note").textContent = ids.length ? fa(ids.length) + " بازدید" + (stBusy ? " · در حال به‌روزرسانی…" : "") : "";
+          if (!ids.length) { box.innerHTML = '<p class="x-st__empty">' + (stBusy ? "در حال دریافت…" : "هنوز بازدیدی ثبت نشده است.") + "</p>"; return; }
+          box.innerHTML = ids.map(function (i) {
+            var r = log[i], x = Math.floor(r.m / P22), dev = x % 4, os = Math.floor(x / 4) % 8, br = Math.floor(x / 32) % 8, n = Math.floor(x / 256) % 1024, fresh = Math.floor(x / 262144) % 2;
+            var loc = r.c1 ? dec9(r.c1) + (r.c2 ? dec9(r.c2) : "") : "";
+            var cc = loc.slice(0, 2), city = loc.slice(2).trim();
+            var place = [CITY[city] || (city ? city.replace(/\b\w/g, function (c) { return c.toUpperCase(); }) : ""), CC[cc] || (cc && cc !== "--" ? cc.toUpperCase() : "")].filter(Boolean).join("، ") || "مکان نامشخص";
+            var tag = fresh ? '<span class="x-st__tag">جدید</span>' : '<span class="x-st__tag x-st__tag--old">دفعهٔ ' + fa(n) + "</span>";
+            var meta = [DV[dev], OS[os], BR[br]].filter(Boolean).join(" · ");
+            var from = r.f ? "از " + esc(dec9(r.f)) : "ورود مستقیم";
             var extra = [];
-            if (r.dur) extra.push("ماند: " + stDur(r.dur));
-            if (r.w && r.w.length) extra.push("دید: " + r.w.map(esc).join("، "));
-            return '<div class="x-st__row"><strong>' + esc(place) + "</strong> — " + who + tag +
-              '<div class="x-st__m">' + esc(stTime(r.ts || Date.now())) + " · " + esc(meta) + " · " + from + (r.org ? " · " + esc(r.org) : "") + "</div>" +
+            if (r.e) { var d = r.e % 1000000, w = Math.floor(r.e / 1000000); extra.push("ماند: " + stDur(d)); if (w) extra.push(fa(w) + " نمونه‌کار را باز کرد"); }
+            return '<div class="x-st__row"><strong>' + esc(place) + "</strong> — بازدید " + fa(i) + tag +
+              '<div class="x-st__m">' + esc(stTime(r.ts)) + " · " + esc(meta) + " · " + from + "</div>" +
               (extra.length ? '<div class="x-st__m">' + extra.join(" · ") + "</div>" : "") + "</div>";
           }).join("");
         }
+        var stTimer = null;
         $("#stats-open").addEventListener("click", function () {
           store.set("x-owner", "1");
-          openModal($("#stats")); stRefresh(); clearInterval(stTimer); stTimer = setInterval(function () { if ($("#stats").classList.contains("is-open")) stRefresh(); else clearInterval(stTimer); }, 20000);
+          openModal($("#stats")); stRefresh(); clearInterval(stTimer); stTimer = setInterval(function () { if ($("#stats").classList.contains("is-open")) stRefresh(); else clearInterval(stTimer); }, 30000);
         });
         /* export */
         function openExport() {
