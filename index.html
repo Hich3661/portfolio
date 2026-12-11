@@ -265,6 +265,25 @@
       .x-modal__box { width: min(440px, 100%); padding: 28px; border-radius: 24px; background: linear-gradient(160deg, #1a1630, #0f0d1c); border: 1px solid rgba(139, 92, 246, 0.4); box-shadow: 0 30px 90px rgba(0, 0, 0, 0.6), 0 0 50px rgba(139, 92, 246, 0.2); transform: translateY(30px) scale(0.95); transition: transform 0.45s var(--x-ease); }
       .x-modal.is-open .x-modal__box { transform: none; }
       .x-modal__box--wide { width: min(680px, 100%); }
+
+      /* visitor stats (owner) */
+      .x-st__grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 16px; }
+      .x-st__c { padding: 14px 10px; border-radius: 16px; background: rgba(139, 92, 246, 0.1); border: 1px solid rgba(139, 92, 246, 0.25); text-align: center; }
+      .x-st__c b { display: block; font-size: 26px; font-weight: 800; line-height: 1.2; }
+      .x-st__c span { font-size: 12px; color: var(--x-muted); }
+      .x-st__c--live b { color: #4ade80; display: flex; align-items: center; justify-content: center; gap: 8px; }
+      .x-st__c--live b::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: #4ade80; box-shadow: 0 0 10px #4ade80; animation: x-pulse 1.6s infinite; }
+      .x-st__h { margin-top: 18px; font-size: 14px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
+      .x-st__h small { font-weight: 400; color: var(--x-muted); font-size: 12px; }
+      .x-st__list { margin-top: 8px; max-height: 42vh; overflow-y: auto; overscroll-behavior: contain; display: grid; gap: 8px; padding-inline-end: 2px; }
+      .x-st__row { padding: 10px 12px; border-radius: 14px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(139, 92, 246, 0.18); font-size: 13px; line-height: 1.8; }
+      html.x-light .x-st__row { background: rgba(91, 33, 182, 0.04); }
+      .x-st__row strong { font-weight: 700; }
+      .x-st__row .x-st__m { color: var(--x-muted); font-size: 12px; }
+      .x-st__tag { display: inline-block; padding: 0 8px; border-radius: 999px; font-size: 11px; background: rgba(74, 222, 128, 0.15); color: #16a34a; margin-inline-start: 6px; }
+      .x-st__tag--old { background: rgba(139, 92, 246, 0.15); color: #8b5cf6; }
+      .x-st__empty { color: var(--x-muted); font-size: 13px; padding: 14px 0; text-align: center; }
+      @media (max-width: 560px) { .x-st__grid { grid-template-columns: repeat(2, 1fr); } .x-st__c b { font-size: 22px; } }
       .x-modal h3 { font-size: 20px; font-weight: 700; }
       .x-modal p { color: var(--x-muted); font-size: 14px; margin-top: 6px; }
       .x-input { width: 100%; margin-top: 18px; min-height: 48px; padding: 0 16px; border-radius: 14px; border: 1px solid var(--x-line); background: rgba(255, 255, 255, 0.05); color: #fff; font-size: 16px; outline: none; transition: border-color 0.2s, box-shadow 0.2s; }
@@ -763,6 +782,7 @@
     <div class="x-editbar" id="editbar" role="status">
       <p>حالت ویرایش فعال است</p>
       <button class="x-btn x-btn--sm x-btn--primary" type="button" id="save-open">ذخیره روی سایت</button>
+      <button class="x-btn x-btn--sm" type="button" id="stats-open">آمار بازدید</button>
       <button class="x-btn x-btn--sm x-btn--danger" type="button" id="edit-exit">خروج</button>
     </div>
 
@@ -777,6 +797,24 @@
           <button class="x-btn" type="button" data-close>انصراف</button>
         </div>
       </form>
+    </div>
+
+    <div class="x-modal" id="stats" role="dialog" aria-modal="true" aria-labelledby="stats-title">
+      <div class="x-modal__box x-modal__box--wide">
+        <h3 id="stats-title">آمار بازدید</h3>
+        <p>بازدیدهای خودتان (وقتی وارد حالت صاحب سایت شده‌اید) شمرده نمی‌شود.</p>
+        <div class="x-st__grid">
+          <div class="x-st__c x-st__c--live"><b id="st-live">–</b><span>الان در سایت</span></div>
+          <div class="x-st__c"><b id="st-today">–</b><span>بازدید امروز</span></div>
+          <div class="x-st__c"><b id="st-views">–</b><span>کل بازدیدها</span></div>
+          <div class="x-st__c"><b id="st-people">–</b><span>بازدیدکننده (نفر)</span></div>
+        </div>
+        <div class="x-st__h">بازدیدکننده‌های اخیر <small id="st-note"></small></div>
+        <div class="x-st__list" id="st-list"><p class="x-st__empty">در حال دریافت…</p></div>
+        <div class="x-modal__row">
+          <button class="x-btn" type="button" data-close>بستن</button>
+        </div>
+      </div>
     </div>
 
     <div class="x-modal" id="export" role="dialog" aria-modal="true" aria-labelledby="export-title">
@@ -2031,6 +2069,7 @@
         $("#login-form").addEventListener("submit", function (e) {
           e.preventDefault();
           if ($("#login-pass").value === OWNER_PASS) {
+            store.set("x-owner", "1");
             closeModal($("#login")); setEditing(true);
             setTimeout(function () { $("#work").scrollIntoView({ behavior: reduce ? "auto" : "smooth" }); }, 200);
           } else {
@@ -2040,6 +2079,96 @@
         });
         $("#edit-exit").addEventListener("click", function () { setEditing(false); });
 
+
+        /* visitor stats: counters on abacus, visit log on ntfy (kept 12h there, then in the owner's browser) */
+        var ST = { ns: "hich3661-portfolio", topic: "hich3661-v-pagfcar0kdhphlnso6" };
+        var abacus = "https://abacus.jasoncameron.dev/";
+        function stHit(k) { return fetch(abacus + "hit/" + ST.ns + "/" + k, { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); }
+        function stGet(k) { return fetch(abacus + "get/" + ST.ns + "/" + k, { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : { value: 0 }; }).then(function (j) { return (j && j.value) || 0; }).catch(function () { return null; }); }
+        function tehranDay() { try { return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tehran" }).format(new Date()).replace(/-/g, ""); } catch (e) { return new Date().toISOString().slice(0, 10).replace(/-/g, ""); } }
+        function stPost(o) {
+          var body = JSON.stringify(o), url = "https://ntfy.sh/" + ST.topic;
+          if (o.t === "e" && navigator.sendBeacon) { try { if (navigator.sendBeacon(url, body)) return; } catch (x) {} }
+          fetch(url, { method: "POST", body: body, keepalive: true }).catch(function () {});
+        }
+        function isOwner() { return store.get("miri-edit") === "1" || store.get("x-owner") === "1"; }
+        (function track() {
+          if (isOwner() || /bot|crawl|spider|preview/i.test(navigator.userAgent)) return;
+          var vid = store.get("x-vid"), fresh = !vid;
+          if (fresh) { vid = Math.random().toString(36).slice(2, 8); store.set("x-vid", vid); }
+          var vc = (parseInt(store.get("x-vc") || "0", 10) || 0) + 1; store.set("x-vc", String(vc));
+          var sid = Math.random().toString(36).slice(2, 10), t0 = Date.now(), works = [], ended = false;
+          stHit("views"); stHit("d-" + tehranDay()); if (fresh) stHit("visitors");
+          var lastMin = -1;
+          function ping() { if (document.hidden || isOwner()) return; var m = Math.floor(Date.now() / 60000); if (m !== lastMin) { lastMin = m; stHit("on-" + m); } }
+          ping(); setInterval(ping, 5000); document.addEventListener("visibilitychange", ping);
+          var ua = navigator.userAgent;
+          var os = /iPhone|iPad|iPod/.test(ua) ? "iOS" : /Android/.test(ua) ? "اندروید" : /Windows/.test(ua) ? "ویندوز" : /Mac OS/.test(ua) ? "مک" : /Linux/.test(ua) ? "لینوکس" : "نامشخص";
+          var br = /Edg\//.test(ua) ? "Edge" : /SamsungBrowser/.test(ua) ? "Samsung" : /OPR\/|Opera/.test(ua) ? "Opera" : /Firefox|FxiOS/.test(ua) ? "Firefox" : /Chrome|CriOS/.test(ua) ? "Chrome" : /Safari/.test(ua) ? "Safari" : "نامشخص";
+          var dev = /Mobi|Android|iPhone|iPod/.test(ua) ? "گوشی" : /iPad|Tablet/.test(ua) ? "تبلت" : "کامپیوتر";
+          var ref = ""; try { ref = document.referrer ? new URL(document.referrer).hostname : ""; if (ref === location.hostname) ref = ""; } catch (x) {}
+          var base = { t: "v", sid: sid, vid: vid, n: vc, ts: t0, dev: dev, os: os, br: br, scr: screen.width + "×" + screen.height, ref: ref, lang: navigator.language || "" };
+          var done = false;
+          function send(geo) { if (done) return; done = true; if (geo) { base.city = geo.city || ""; base.country = geo.country || ""; base.cc = geo.country_code || ""; base.org = geo.organization_name || ""; } stPost(base); }
+          var ctl = window.AbortController ? new AbortController() : null;
+          setTimeout(function () { if (ctl) ctl.abort(); send(null); }, 5000);
+          fetch("https://get.geojs.io/v1/ip/geo.json", ctl ? { signal: ctl.signal } : {}).then(function (r) { return r.json(); }).then(send).catch(function () { send(null); });
+          new MutationObserver(function () {
+            if ($("#lightbox").classList.contains("is-open")) setTimeout(function () { var t = ($("#lb-title").textContent || "").trim().slice(0, 60); if (t && works.indexOf(t) < 0 && works.length < 15) works.push(t); }, 80);
+          }).observe($("#lightbox"), { attributes: true, attributeFilter: ["class"] });
+          function end() { if (ended || isOwner()) return; ended = true; stPost({ t: "e", sid: sid, dur: Math.round((Date.now() - t0) / 1000), w: works }); }
+          addEventListener("pagehide", end);
+          document.addEventListener("visibilitychange", function () { if (document.hidden) end(); else ended = false; });
+        })();
+
+        function stLoadLog() { try { return JSON.parse(store.get("x-visits") || "{}") || {}; } catch (e) { return {}; } }
+        function stDur(s) { if (!s) return ""; if (s < 60) return fa(s) + " ثانیه"; var m = Math.round(s / 60); return m < 60 ? fa(m) + " دقیقه" : fa(Math.floor(m / 60)) + " ساعت و " + fa(m % 60) + " دقیقه"; }
+        function stTime(ts) {
+          try { return new Intl.DateTimeFormat("fa-IR", { timeZone: "Asia/Tehran", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date(ts)); } catch (e) { return new Date(ts).toLocaleString(); }
+        }
+        var stTimer = null;
+        function stRefresh() {
+          var m = Math.floor(Date.now() / 60000);
+          Promise.all([stGet("on-" + m), stGet("on-" + (m - 1))]).then(function (v) { $("#st-live").textContent = v[0] === null ? "؟" : fa(Math.max(v[0], v[1] || 0)); });
+          stGet("d-" + tehranDay()).then(function (v) { $("#st-today").textContent = v === null ? "؟" : fa(v); });
+          stGet("views").then(function (v) { $("#st-views").textContent = v === null ? "؟" : fa(v); });
+          stGet("visitors").then(function (v) { $("#st-people").textContent = v === null ? "؟" : fa(v); });
+          fetch("https://ntfy.sh/" + ST.topic + "/json?poll=1&since=all", { cache: "no-store" }).then(function (r) { return r.text(); }).then(function (txt) {
+            var log = stLoadLog();
+            txt.split("\n").forEach(function (line) {
+              if (!line) return; var ev, o; try { ev = JSON.parse(line); o = JSON.parse(ev.message); } catch (x) { return; }
+              if (!o || !o.sid) return;
+              if (o.t === "v") log[o.sid] = Object.assign(log[o.sid] || {}, o);
+              else if (o.t === "e") { var r = log[o.sid] || (log[o.sid] = { sid: o.sid, ts: ev.time * 1000 }); r.dur = Math.max(r.dur || 0, o.dur || 0); if (o.w && o.w.length) r.w = o.w; }
+            });
+            var keys = Object.keys(log).sort(function (a, b) { return (log[b].ts || 0) - (log[a].ts || 0); }).slice(0, 400), keep = {};
+            keys.forEach(function (k) { keep[k] = log[k]; }); store.set("x-visits", JSON.stringify(keep));
+            stRender(keys.map(function (k) { return keep[k]; }));
+          }).catch(function () { stRender(Object.values ? Object.values(stLoadLog()).sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); }) : [], true); });
+        }
+        function esc(t) { return String(t == null ? "" : t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+        function stRender(list, offline) {
+          var box = $("#st-list");
+          $("#st-note").textContent = offline ? "اتصال برقرار نشد؛ آخرین لیست ذخیره‌شده" : (list.length ? fa(list.length) + " بازدید" : "");
+          if (!list.length) { box.innerHTML = '<p class="x-st__empty">هنوز بازدیدی ثبت نشده است.</p>'; return; }
+          box.innerHTML = list.map(function (r) {
+            var place = [r.city, r.country].filter(Boolean).join("، ") || "مکان نامشخص";
+            var who = r.vid ? "بازدیدکننده " + esc(r.vid) : "بازدیدکننده";
+            var tag = r.n > 1 ? '<span class="x-st__tag x-st__tag--old">دفعهٔ ' + fa(r.n) + '</span>' : (r.n ? '<span class="x-st__tag">جدید</span>' : "");
+            var meta = [r.dev, r.os, r.br].filter(Boolean).join(" · ");
+            var from = r.ref ? "از " + esc(r.ref) : "ورود مستقیم";
+            var extra = [];
+            if (r.dur) extra.push("ماند: " + stDur(r.dur));
+            if (r.w && r.w.length) extra.push("دید: " + r.w.map(esc).join("، "));
+            return '<div class="x-st__row"><strong>' + esc(place) + "</strong> — " + who + tag +
+              '<div class="x-st__m">' + esc(stTime(r.ts || Date.now())) + " · " + esc(meta) + " · " + from + (r.org ? " · " + esc(r.org) : "") + "</div>" +
+              (extra.length ? '<div class="x-st__m">' + extra.join(" · ") + "</div>" : "") + "</div>";
+          }).join("");
+        }
+        $("#stats-open").addEventListener("click", function () {
+          store.set("x-owner", "1");
+          openModal($("#stats")); stRefresh(); clearInterval(stTimer); stTimer = setInterval(function () { if ($("#stats").classList.contains("is-open")) stRefresh(); else clearInterval(stTimer); }, 20000);
+        });
         /* export */
         function openExport() {
           var data = items.map(function (it, i) {
