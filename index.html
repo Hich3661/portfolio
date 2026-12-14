@@ -649,7 +649,6 @@
           <li><a class="x-navlink" href="#about">درباره من</a></li>
           <li><a class="x-navlink" href="#services">خدمات</a></li>
           <li><a class="x-navlink" href="#work">نمونه‌کارها</a></li>
-          <li><a class="x-navlink" href="#contact">ارتباط</a></li>
         </ul>
         <button class="x-theme" type="button" id="x-theme-btn" aria-label="تغییر حالت روشن و تاریک" title="روشن / تاریک">
           <svg class="x-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
@@ -665,7 +664,6 @@
             <p class="x-typer" aria-live="off">متخصص در <b id="typer">طراحی عکس</b><i aria-hidden="true"></i></p>
             <div class="x-hero__btns">
               <a class="x-btn x-btn--primary" href="#work">نمونه‌کارها</a>
-              <a class="x-btn" href="#contact">ارتباط با من</a>
             </div>
           </div>
           <div class="x-hero__art">
@@ -748,26 +746,6 @@
           <div class="x-addrow">
             <button class="x-btn x-btn--primary" type="button" id="add-item">+ افزودن نمونه‌کار</button>
             <button class="x-btn" type="button" id="export-open">خروجی گرفتن</button>
-          </div>
-        </section>
-
-        <section class="x-section" id="contact">
-          <div class="x-head x-reveal">
-            <p class="x-head__eyebrow">ارتباط با من</p>
-            <h2>بیاید با هم یک <span>اثر ماندگار</span> بسازیم</h2>
-            <p>برای سفارش پروژه از پیام‌رسان‌ها پیام بدید؛ آیدی رو کپی کنید یا مستقیم وارد صفحه بشید.</p>
-          </div>
-          <div class="x-msgs" id="msgs"></div>
-          <div class="x-contact">
-
-            <div class="x-card x-ccard x-reveal" style="--d: 0.16s">
-              <span class="x-icon x-pin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></span>
-              <div><h3>قم</h3><p>محل فعالیت</p></div>
-            </div>
-            <div class="x-card x-ccard x-reveal" style="--d: 0.24s">
-              <span class="x-icon x-pin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></span>
-              <div><h3>زاهدان</h3><p>محل فعالیت</p></div>
-            </div>
           </div>
         </section>
       </main>
@@ -892,6 +870,7 @@
         /* messengers */
         (function () {
           var box = $("#msgs"), toast = document.createElement("div"), tt;
+          if (!box) return;
           toast.className = "x-toast"; toast.setAttribute("role", "status"); document.body.appendChild(toast);
           function showToast(t) { toast.textContent = t; toast.classList.add("is-on"); clearTimeout(tt); tt = setTimeout(function () { toast.classList.remove("is-on"); }, 1800); }
           function copy(v, name) {
